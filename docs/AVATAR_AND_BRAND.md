@@ -1,0 +1,2 @@
+# Avatar e refinamento visual
+Usa o PNG transparente oficial extraído da prévia aprovada enviada à Gio. Sem redesenho. Cabeçalho de boas-vindas mostra foto da conta Google quando disponível em domínio Googleusercontent, ou iniciais. É possível escolher JPG/PNG/WebP localmente, recortado em quadrado e armazenado no navegador por membro; não sincroniza dispositivos, não altera autenticação, não grava foto no banco. A prévia de gestão usa identidade demonstrativa separada. Paleta escurecida em todas as telas via folha compartilhada.
