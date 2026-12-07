@@ -1,0 +1,29 @@
+// Authenticated member experience, independent of the public management demo.
+export async function mountMemberPortal(client,member,user){
+ const el=(tag,content,cls)=>{const n=document.createElement(tag);if(content!==undefined)n.textContent=content;if(cls)n.className=cls;return n};
+ const root=document.body;root.className='member-portal';root.replaceChildren();
+ const header=el('header',undefined,'portal-header'),brand=el('strong','DubWorks'),logout=el('button','Sair','portal-outline');
+ header.append(brand,logout);root.append(header);
+ const shell=el('div',undefined,'portal-shell'),nav=el('nav',undefined,'portal-nav'),main=el('main',undefined,'portal-main');shell.append(nav,main);root.append(shell);
+ const sections=['Início','Seleções','Meus testes','Meus projetos','Perfil'];let generation=0;
+ const status=(message)=>el('p',message,'portal-muted');
+ const heading=(title,sub)=>{main.append(el('h1',title));if(sub)main.append(status(sub))};
+ const card=()=>el('article',undefined,'portal-card');
+ const row=(label,content)=>{const item=el('div',undefined,'portal-row');item.append(el('span',label),el('strong',content));return item};
+ const fail=()=>main.append(status('Não foi possível carregar os dados. Tente novamente.'));
+ const roleLabels={community:'Membro da comunidade',voice_actor:'Dublador',editor:'Editor',leader:'Líder',admin:'Administrativo',moderator:'Moderador',recruiter:'RR',marketing:'Marketing',events:'Eventos',finance:'Financeiro',director:'Diretoria'};
+ const moduleLabels={projects:'Projetos',selections:'Seleções',cast:'Elenco',episodes:'Episódios',deliveries:'Entregas',files:'Arquivos',members:'Membros',calendar:'Calendário',commercial:'Comercial',finance:'Financeiro',reports:'Relatórios',settings:'Configurações'};
+ logout.onclick=async()=>{logout.disabled=true;const {error}=await client.auth.signOut();if(error){logout.disabled=false;alert('Não foi possível sair. Tente novamente.');return;}location.replace('/')};
+ async function navigate(section){
+  const gen=++generation;main.replaceChildren();for(const b of nav.children)b.classList.toggle('active',b.textContent===section);
+  try{
+   if(section==='Início'){heading('Olá, '+(member.stage_name||member.display_name),'Seu portal de produção e recrutamento.');const c=card();c.append(el('h2','Seleções abertas'),status('Encontre personagens disponíveis e acompanhe suas candidaturas.'));const b=el('button','Ver vagas','portal-primary');b.onclick=()=>navigate('Seleções');c.append(b);main.append(c);return;}
+   if(section==='Seleções'){heading('Seleções abertas','Vagas publicadas pela equipe da DubWorks.');const loading=status('Carregando…');main.append(loading);const {data,error}=await client.from('portal_vacancies').select('project_id,round_id,character_id,project_title,character_name,instructions,published_at').order('published_at',{ascending:false});if(gen!==generation)return;loading.remove();if(error){fail();return;}if(!data.length){main.append(status('Nenhuma vaga aberta no momento.'));return;}for(const v of data){const c=card();c.append(el('h2',v.character_name),status(v.project_title),el('p',v.instructions||'Orientações ainda não informadas.'));const b=el('button','Envio de teste em preparação','portal-outline');b.disabled=true;c.append(b);main.append(c)}return;}
+   if(section==='Meus testes'){heading('Meus testes','Acompanhe o resultado das suas candidaturas.');const {data,error}=await client.from('auditions').select('id,round_id,character_id,received_at,audition_reviews(decision,notes)').order('received_at',{ascending:false});if(gen!==generation)return;if(error){fail();return;}if(!data.length){main.append(status('Você ainda não enviou testes.'));return;}const decisions={approved:'Aprovado',rejected:'Reprovado',shortlisted:'Em análise'};for(const t of data){const c=card();const rev=Array.isArray(t.audition_reviews)?t.audition_reviews[0]:t.audition_reviews;c.append(row('Enviado em',new Date(t.received_at).toLocaleString('pt-BR')),row('Situação',decisions[rev?.decision]||'Aguardando avaliação'));if(rev?.notes)c.append(el('p',rev.notes));main.append(c)}return;}
+   if(section==='Meus projetos'){heading('Meus projetos','Produções em que você participa.');const {data:links,error}=await client.from('project_members').select('project_id,role').eq('member_id',member.id).is('ended_at',null);if(gen!==generation)return;if(error){fail();return;}const ids=[...new Set(links.map(x=>x.project_id))];if(!ids.length){main.append(status('Você ainda não está vinculado a um projeto.'));return;}const {data,error:pe}=await client.from('projects').select('id,name,status').in('id',ids);if(gen!==generation)return;if(pe){fail();return;}for(const p of data){const c=card();c.append(el('h2',p.name),status(links.filter(x=>x.project_id===p.id).map(x=>roleLabels[x.role]||x.role).join(' · ')));main.append(c)}return;}
+   if(section==='Perfil'){heading('Meu perfil','Sua função não concede permissões administrativas.');const c=card();c.append(row('Nome',member.display_name),row('Nome artístico',member.stage_name||'—'),row('Função informada',roleLabels[member.declared_role]||'Membro'));main.append(c);const {data,error}=await client.from('module_permissions').select('module,action,scope').eq('member_id',member.id);if(gen!==generation)return;if(error){fail();return;}const permissions=card();permissions.append(el('h2','Permissões administrativas'));if(!data.length)permissions.append(status('Nenhum módulo administrativo liberado. Seu acesso ao portal está ativo.'));else for(const p of data)permissions.append(row(moduleLabels[p.module]||p.module,p.action+' · '+(p.scope==='all'?'Todos':'Vinculados')));main.append(permissions);return;}
+  }catch{if(gen===generation)fail()}
+ }
+ for(const s of sections){const b=el('button',s);b.onclick=()=>navigate(s);nav.append(b)}
+ await navigate('Início');
+}
