@@ -48,9 +48,17 @@ function callbackFailed(error){
 async function verifiedScreen(){
  const {data:{user},error}=await client.auth.getUser();
  if(error||!user)throw error||Error('no verified user');
- cleanCallback();const title=user.email?'E-mail confirmado!':'Identidade confirmada!';
- callbackScreen(title,'Sua identidade foi verificada e sua sessão foi iniciada com segurança.','Continuar para a DubWorks',async button=>{button.remove();await confirmAccess()});
- $('logout').hidden=false;msg('Tudo certo! Continue para completar o cadastro ou acessar seu portal.');
+ if(user.email&&!user.email_confirmed_at)throw Error('email not verified');
+ cleanCallback();
+ root.classList.add('auth-verified');
+ const identity=document.querySelector('.auth-identity');
+ identity.innerHTML='<img class="verified-banner" src="/assets/dubworks_banner_email.jpg" alt="DubWorks"><h1>O seu próximo projeto começa aqui.</h1><p>Produção, comunidade e gestão em um só lugar.</p>';
+ document.querySelector('.auth-mobile-brand').innerHTML='<img class="verified-banner" src="/assets/dubworks_banner_email.jpg" alt="DubWorks">';
+ const check=document.createElement('div');check.className='verified-check';check.setAttribute('aria-hidden','true');check.innerHTML='<svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="28" stroke="currentColor" stroke-width="3"/><path d="m20 32 8 8 17-17" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ $('auth-title').before(check);
+ callbackScreen(user.email?'E-mail confirmado!':'Identidade confirmada!','Sua identidade foi verificada com sucesso. Agora você já pode continuar para a DubWorks e completar seu cadastro ou acessar o seu portal.','Continuar para a DubWorks',async button=>{button.disabled=true;try{await confirmAccess();check.remove();button.remove();root.classList.remove('auth-verified');if($('logout'))$('logout').textContent='Sair da conta';}catch{button.disabled=false;msg('Não foi possível carregar o perfil. Tente novamente.',true);}});
+ $('logout').hidden=false;$('logout').textContent='Voltar ao login';msg('Confirmação concluída com segurança');
+ document.querySelector('.auth-footer').textContent='Cadastro aberto à comunidade. Módulos internos exigem permissão.';
 }
 try{
  const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.105.4?bundle');
