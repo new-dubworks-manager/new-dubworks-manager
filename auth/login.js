@@ -27,15 +27,55 @@ async function handleError(error){const code=error?.code||'';if(code==='over_ema
 $('auth-form').onsubmit=async e=>{e.preventDefault();if(busy||!ready||!(method==='email'?cap.email:cap.phone))return;busy=true;controls();try{if(method==='email'){const email=$('identity').value.trim();const {error}=await client.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:redirectTo}});if(error)throw error;msg('Confira o link enviado ao seu e-mail. Abra no mesmo navegador para entrar ou concluir o cadastro.');}else if(sentPhone){const {error}=await client.auth.verifyOtp({phone:sentPhone,token:$('otp').value.trim(),type:'sms'});if(error)throw error;await confirmAccess();}else{const phone=$('identity').value.trim().replace(/[\s()-]/g,'');if(!/^\+[1-9]\d{7,14}$/.test(phone)){msg('Informe o número com DDI, por exemplo +5511999999999.',true);return;}const {error}=await client.auth.signInWithOtp({phone,options:{shouldCreateUser:true,channel:'sms'}});if(error)throw error;sentPhone=phone;$('identity').readOnly=true;$('otp-area').hidden=false;$('otp').required=true;$('submit').textContent='Confirmar código';$('otp').focus();msg('Código solicitado. Confira o SMS recebido.');}}catch(error){await handleError(error)}finally{busy=false;controls()}};
 $('google').onclick=async()=>{if(busy||!ready||!cap.google)return;busy=true;controls();try{const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo}});if(error)throw error;}catch(error){await handleError(error);busy=false;controls()}};
 $('logout').onclick=async()=>{try{const {error}=await client.auth.signOut();if(error)throw error;location.replace('/');}catch{msg('Não foi possível encerrar a sessão. Tente novamente.',true)}};
+// Explicitly process the callback so an exchange error cannot be hidden by the login screen.
+const params=new URLSearchParams(location.search),fragment=new URLSearchParams(location.hash.slice(1));
+const code=params.get('code'),tokenHash=fragment.get('token_hash')||params.get('token_hash');
+const callbackError=params.get('error')||params.get('error_code')||fragment.get('error')||fragment.get('error_code');
+const isCallback=Boolean(code||tokenHash||callbackError);
+function callbackScreen(title,description,buttonLabel,handler){
+ $('auth-flow').hidden=true;$('auth-title').textContent=title;
+ document.querySelector('.auth-intro').textContent=description;
+ const button=document.createElement('button');button.type='button';button.className='auth-btn auth-primary';button.textContent=buttonLabel;
+ $('auth-flow').after(button);
+ button.onclick=async()=>{if(button.disabled)return;button.disabled=true;try{await handler(button)}catch{button.disabled=false;msg('Não foi possível concluir a solicitação. Tente novamente.',true)}};
+}
+function cleanCallback(){history.replaceState(null,'',location.pathname);}
+function callbackFailed(error){
+ cleanCallback();const reason=error?.code||'';
+ const description=/verifier|flow_state|pkce/i.test(reason+' '+(error?.message||''))?'O link foi aberto em outro navegador ou a solicitação original não está mais disponível. Solicite um novo link no navegador que pretende usar.':'O link pode ter expirado, já ter sido utilizado ou a sessão não foi criada. Solicite um novo link de acesso.';
+ callbackScreen('Não foi possível entrar',description,'Voltar ao login',()=>location.replace('/'));msg('Sua confirmação de e-mail pode já estar registrada; não é necessário criar outra conta.',true);
+}
+async function verifiedScreen(){
+ const {data:{user},error}=await client.auth.getUser();
+ if(error||!user)throw error||Error('no verified user');
+ cleanCallback();const title=user.email?'E-mail confirmado!':'Identidade confirmada!';
+ callbackScreen(title,'Sua identidade foi verificada e sua sessão foi iniciada com segurança.','Continuar para a DubWorks',async button=>{button.remove();await confirmAccess()});
+ $('logout').hidden=false;msg('Tudo certo! Continue para completar o cadastro ou acessar seu portal.');
+}
 try{
  const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.105.4?bundle');
- client=createClient(supabaseUrl,publishableKey,{auth:{flowType:'pkce',detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
- const {data:{session},error}=await client.auth.getSession();
- if(error)msg('Não foi possível recuperar a sessão. Entre novamente.',true);
- if(session){await confirmAccess();}else{
- const response=await fetch(supabaseUrl+'/auth/v1/settings',{headers:{apikey:publishableKey},cache:'no-store'});
- if(!response.ok)throw Error('settings');
- const settings=await response.json();
- cap={email:settings.external?.email===true,phone:settings.external?.phone===true,google:settings.external?.google===true};
- ready=true;controls();if(!session)msg(cap.email?'Use seu e-mail para entrar ou criar uma conta.':'Métodos de acesso ainda em configuração.');}
-}catch{if($('auth-flow')&&!$('auth-flow').hidden)msg('Não foi possível verificar a autenticação agora. A demonstração continua disponível.',true);controls();}
+ client=createClient(supabaseUrl,publishableKey,{auth:{flowType:'pkce',detectSessionInUrl:false,persistSession:true,autoRefreshToken:true}});
+ if(isCallback){
+  if(callbackError){callbackFailed({code:callbackError});}
+  else if(tokenHash){
+   cleanCallback();
+   callbackScreen('Confirmar e-mail','Clique abaixo para confirmar seu endereço e entrar na DubWorks.','Confirmar meu e-mail',async button=>{
+    const {error}=await client.auth.verifyOtp({token_hash:tokenHash,type:'email'});
+    button.remove();if(error){callbackFailed(error);return;}await verifiedScreen();
+   });msg('Este link de confirmação só pode ser usado uma vez.');
+  }else{
+   const {error}=await client.auth.exchangeCodeForSession(code);
+   if(error){callbackFailed(error);}else{await verifiedScreen();}
+  }
+ }else{
+  const {data:{session},error}=await client.auth.getSession();
+  if(error)throw error;
+  if(session){await confirmAccess();}else{
+   const response=await fetch(supabaseUrl+'/auth/v1/settings',{headers:{apikey:publishableKey},cache:'no-store'});
+   if(!response.ok)throw Error('settings');
+   const settings=await response.json();
+   cap={email:settings.external?.email===true,phone:settings.external?.phone===true,google:settings.external?.google===true};
+   ready=true;controls();msg(cap.email?'Use seu e-mail para entrar ou criar uma conta.':'Métodos de acesso ainda em configuração.');
+  }
+ }
+}catch(error){if(isCallback&&$('auth-flow')){callbackFailed(error)}else if($('auth-flow')&&!$('auth-flow').hidden){msg('Não foi possível verificar a autenticação agora. A demonstração continua disponível.',true);}controls();}
