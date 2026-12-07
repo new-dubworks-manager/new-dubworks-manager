@@ -1,11 +1,16 @@
-# Login — configuração necessária
-A aplicação usa Supabase Auth, PKCE e chave publicável. E-mail: magic link (template padrão com ConfirmationURL). SMS: OTP; requer provedor configurado e pode gerar custos. Google: OAuth com credenciais próprias no Supabase e callback autorizado no Google Cloud. Nenhuma senha é armazenada em tabelas da aplicação. O login sem senha por e-mail/SMS usa shouldCreateUser:false; OAuth pode criar conta Auth conforme configurações do projeto, mas não concede perfil ou papel. A aplicação verifica sessão no Auth e perfil ativo em members antes de confirmar autorização. Nenhum dado real é exibido até os módulos autorizados estarem prontos. O modo demonstração é público e não contém dados reais.
-
-## Configurar no painel
-1. Authentication > URL Configuration: Site URL https://new-dubworks-manager.vercel.app e redirect URL https://new-dubworks-manager.vercel.app/ . Adicionar outros hosts somente se realmente necessários.
-2. E-mail: configurar SMTP próprio para uso real, conferir template Magic Link, limites e envio para usuários autorizados.
-3. SMS: habilitar Phone e configurar provedor/credenciais; avaliar custos e limites antes de ativar.
-4. Google: criar OAuth Client no Google Cloud, registrar callback https://qkribyvopluqcyeklfxb.supabase.co/auth/v1/callback e configurar Client ID/Secret no Supabase. Não colocar segredos no Git.
-5. Provisionar contas Auth e associar UUID Auth a perfil ativo members pelo fluxo administrativo; nunca conceder cargos automaticamente por e-mail ou nome.
-6. Testar cada método com conta autorizada e não autorizada, revogação, erro de rede, expiração, logout e redirects. Validar RLS por identidade e revisar política de cadastro OAuth antes de liberar produção real.
-O frontend inicial consulta os provedores habilitados e mantém métodos indisponíveis desativados. O SDK é carregado por URL com versão fixada nesta prévia; para produção real, empacotar e auditar dependências com lockfile. Não há validação de envio real neste commit.
+# Cadastro e autenticação — DubWorks
+Substitui o cadastro exclusivamente por convite. O login permite autocadastro por email (magic link), SMS (OTP) ou Google quando habilitados no projeto Supabase. Após autenticação, a pessoa preenche o perfil; não precisa de aprovação para acessar o portal. O campo declared_role é declarativo, sem efeito sobre autorização. Nenhuma senha é armazenada em tabelas da aplicação.
+- Portal: vagas publicadas e abertas, próprios testes, projetos vinculados, perfil e permissões próprias.
+- Permissões administrativas: module_permissions (módulo, ação, escopo all/linked); somente o servidor pode conceder permissões nesta etapa. member_global_roles deixou de participar da autorização.
+- Autocadastro: RLS permite inserir somente o próprio perfil, sem escrever status, permissões ou dados de outro membro.
+- A primeira concessão administrativa deve ser feita após verificação do perfil pela direção; o editor administrativo de permissões ainda precisa ser implementado.
+- Vagas: portal_vacancies só expõe dados publicados de rodadas abertas. Publicação administrativa e upload privado de testes ainda não estão implementados; a tabela auditions já aceita a referência futura ao armazenamento privado. Não habilitar escrita de testes sem validação de escopo, prazo, propriedade do arquivo e tamanho.
+- A demonstração administrativa continua separada e pública, sem dados reais.
+## Configuração externa
+1. Authentication > URL Configuration: Site URL https://new-dubworks-manager.vercel.app e redirect URL https://new-dubworks-manager.vercel.app/ .
+2. Permitir novos cadastros no Supabase, exigir verificação de identidade e configurar SMTP próprio para uso real. Conferir template Magic Link e limites de envio.
+3. Habilitar Phone e configurar provedor SMS; avaliar custos antes de ativar.
+4. Configurar Google OAuth, callback https://qkribyvopluqcyeklfxb.supabase.co/auth/v1/callback e credenciais no Supabase (nunca no Git).
+5. Testar os três métodos, expiração de sessão, revogação, cadastro e controle de abuso. O SDK está fixado por URL na prévia; empacotar e auditar dependências antes da produção real.
+## Validação
+Migração de autocadastro e permissões aplicada; teste SQL com duas identidades fictícias aprovado e revertido. Ainda não há confirmação de envio real de email/SMS, OAuth, upload ou publicação de vagas pela interface.
