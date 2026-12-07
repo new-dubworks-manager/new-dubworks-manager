@@ -1,19 +1,26 @@
 // Authenticated member experience, independent of the public management demo.
 import {readCheckpoint,writeCheckpoint} from './checkpoint.js';
 import {createAvatarPreference} from './avatar.js';
+import {createMemberMobileShell} from './member-mobile.js';
 export async function mountMemberPortal(client,member,user){
  const el=(tag,content,cls)=>{const n=document.createElement(tag);if(content!==undefined)n.textContent=content;if(cls)n.className=cls;return n};
  const root=document.body;root.className='member-portal';root.replaceChildren();
+ const isMobile=matchMedia('(max-width: 767px)').matches;
+ function desktopShell(){
  const header=el('header',undefined,'portal-header'),brand=el('strong','DubWorks'),logout=el('button','Sair','portal-outline');
  const brandImage=el('img');brandImage.src='/assets/dubworks_logo_official.png';brandImage.alt='DubWorks';brandImage.className='nav-brand-image';brand.replaceChildren(brandImage);header.append(brand,logout);root.append(header);
  const shell=el('div',undefined,'portal-shell'),nav=el('nav',undefined,'portal-nav'),main=el('main',undefined,'portal-main');const sideBrand=el('div',undefined,'portal-side-brand');sideBrand.append(brandImage.cloneNode(true));nav.append(sideBrand);shell.append(nav,main);root.append(shell);
+  return {main,nav,logout,addSection(s,navigate){const b=el('button',s);b.type='button';b.dataset.section=s;b.onclick=()=>navigate(s);nav.append(b)},activate(s){for(const b of nav.querySelectorAll('button')){const active=b.dataset.section===s;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}}};
+ }
+ const {main,nav,logout,addSection,activate}=isMobile?createMemberMobileShell(root,el):desktopShell();
  const sections=['Início','Seleções','Meus testes','Meus projetos','Perfil'];let generation=0;const storageKey='dubworks:member:'+member.id+':last-project:v1';const initials=String(member.stage_name||member.display_name||'Membro').trim().split(/\s+/).slice(0,2).map(w=>w[0]?.toUpperCase()).join('')||'M';
  const memberAvatar=createAvatarPreference('dubworks:member:'+member.id+':avatar:v1',initials,user.user_metadata?.avatar_url||user.user_metadata?.picture);
  const status=(message)=>el('p',message,'portal-muted');
  const heading=(title,sub)=>{main.append(el('h1',title));if(sub)main.append(status(sub))};
  const card=()=>el('article',undefined,'portal-card');
  const row=(label,content)=>{const item=el('div',undefined,'portal-row');item.append(el('span',label),el('strong',content));return item};
- const fail=()=>main.append(status('Não foi possível carregar os dados. Tente novamente.'));
+ let lastSection='Início',lastProject=null;
+ const fail=()=>{main.append(status('Não foi possível carregar os dados. Tente novamente.'));const retry=el('button','Tentar novamente','portal-outline');retry.onclick=()=>navigate(lastSection,lastProject);main.append(retry)};
  const roleLabels={community:'Membro da comunidade',voice_actor:'Dublador',editor:'Editor',leader:'Líder',admin:'Administrativo',moderator:'Moderador',recruiter:'RR',marketing:'Marketing',events:'Eventos',finance:'Financeiro',director:'Diretoria'};
  const moduleLabels={projects:'Projetos',selections:'Seleções',cast:'Elenco',episodes:'Episódios',deliveries:'Entregas',files:'Arquivos',members:'Membros',calendar:'Calendário',commercial:'Comercial',finance:'Financeiro',reports:'Relatórios',settings:'Configurações'};
  logout.onclick=async()=>{logout.disabled=true;const {error}=await client.auth.signOut();if(error){logout.disabled=false;alert('Não foi possível sair. Tente novamente.');return;}location.replace('/')};
@@ -24,7 +31,7 @@ export async function mountMemberPortal(client,member,user){
  async function linkedProjects(){const {data:links,error}=await client.from('project_members').select('project_id,role').eq('member_id',member.id).is('ended_at',null);if(error)throw error;const ids=[...new Set(links.map(x=>x.project_id))];if(!ids.length)return [];const {data,error:pe}=await client.from('projects').select('id,name,status').in('id',ids);if(pe)throw pe;return data.map(p=>({...p,roles:links.filter(x=>x.project_id===p.id).map(x=>displayRole(x.role))}))}
  function projectCard(p){const c=card();c.classList.add('linked-project');c.append(el('span',stateLabels[p.status]||p.status,'portal-tag'),el('h2',p.name),status(p.roles.join(' · ')),action('Abrir projeto →',()=>navigate('Meus projetos',p.id),'portal-outline'));return c}
  async function navigate(section,projectId=null){
-  const gen=++generation;main.replaceChildren();for(const b of nav.querySelectorAll('button'))b.classList.toggle('active',b.textContent===section);
+  lastSection=section;lastProject=projectId;const gen=++generation;main.replaceChildren();activate(section);
   try{
    if(section==='Início'){
     const welcome=el('section',undefined,'welcome-banner'),copy=el('div',undefined,'welcome-copy'),img=el('div',undefined,'welcome-person');img.append(memberAvatar.avatar('welcome-avatar'));copy.append(el('span','PORTAL DO MEMBRO','eyebrow'),el('h1','Bem-vindo de volta, '+(member.stage_name||member.display_name)+'!'),el('p','Encontre seu próximo personagem e acompanhe seus projetos.'),action('Ver seleções →',()=>navigate('Seleções'),'welcome-action'));welcome.append(copy,img);main.append(welcome);
@@ -32,7 +39,7 @@ export async function mountMemberPortal(client,member,user){
     const result=await Promise.allSettled([linkedProjects(),client.from('auditions').select('id',{count:'exact',head:true}),client.from('portal_vacancies').select('character_id',{count:'exact',head:true})]);if(gen!==generation)return;
     const ps=result[0].status==='fulfilled'?result[0].value:null;const last=readCheckpoint(storageKey),p=ps?.find(p=>p.id===last?.projectId);resume.replaceChildren(el('span','CONTINUE DE ONDE PAROU','eyebrow'),el('h2','Último projeto'));if(p){resume.append(el('strong',p.name,'resume-name'),status((stateLabels[p.status]||p.status)+' · Último projeto aberto'),action('Continuar projeto →',()=>navigate('Meus projetos',p.id)))}else{resume.append(status(ps===null?'Não foi possível consultar seus projetos.':'Abra um projeto para retomar por aqui.'),action('Meus projetos →',()=>navigate('Meus projetos'),'portal-outline'))}
     const count=r=>r.status==='fulfilled'&&!r.value.error?r.value.count??0:'—';for(const [label,n,section] of [['Meus projetos',ps?.length??'—','Meus projetos'],['Meus testes',count(result[1]),'Meus testes'],['Vagas abertas',count(result[2]),'Seleções']]){const box=el('button',undefined,'portal-stat');box.append(el('span',label),el('strong',String(n)));box.onclick=()=>navigate(section);stats.append(box)}
-    const rec=card();rec.append(el('h2','Seleções abertas'),status('Encontre personagens disponíveis e acompanhe suas candidaturas.'),action('Explorar vagas →',()=>navigate('Seleções'),'portal-outline'));main.append(rec);return;}
+    if(!isMobile){const rec=card();rec.append(el('h2','Seleções abertas'),status('Encontre personagens disponíveis e acompanhe suas candidaturas.'),action('Explorar vagas →',()=>navigate('Seleções'),'portal-outline'));main.append(rec)}return;}
    if(section==='Seleções'){heading('Seleções abertas','Vagas publicadas pela equipe da DubWorks.');const loading=status('Carregando…');main.append(loading);const {data,error}=await client.from('portal_vacancies').select('project_id,round_id,character_id,project_title,character_name,instructions,published_at').order('published_at',{ascending:false});if(gen!==generation)return;loading.remove();if(error){fail();return;}if(!data.length){main.append(status('Nenhuma vaga aberta no momento.'));return;}for(const v of data){const c=card();c.append(el('h2',v.character_name),status(v.project_title),el('p',v.instructions||'Orientações ainda não informadas.'));const b=el('button','Envio de teste em preparação','portal-outline');b.disabled=true;c.append(b);main.append(c)}return;}
    if(section==='Meus testes'){heading('Meus testes','Acompanhe o resultado das suas candidaturas.');const {data,error}=await client.from('auditions').select('id,round_id,character_id,received_at,audition_reviews(decision,notes)').order('received_at',{ascending:false});if(gen!==generation)return;if(error){fail();return;}if(!data.length){main.append(status('Você ainda não enviou testes.'));return;}const decisions={approved:'Aprovado',rejected:'Reprovado',shortlisted:'Em análise'};for(const t of data){const c=card();const rev=Array.isArray(t.audition_reviews)?t.audition_reviews[0]:t.audition_reviews;c.append(row('Enviado em',new Date(t.received_at).toLocaleString('pt-BR')),row('Situação',decisions[rev?.decision]||'Aguardando avaliação'));if(rev?.notes)c.append(el('p',rev.notes));main.append(c)}return;}
    if(section==='Meus projetos'){const loading=status('Carregando projetos…');main.append(loading);const ps=await linkedProjects();if(gen!==generation)return;loading.remove();if(projectId){const p=ps.find(p=>p.id===projectId);if(!p){heading('Projeto indisponível','Este projeto não está vinculado ao seu perfil.');main.append(action('Voltar aos meus projetos',()=>navigate('Meus projetos')));return;}writeCheckpoint(storageKey,{projectId:p.id,section:'Visão geral'});main.append(action('← Meus projetos',()=>navigate('Meus projetos'),'portal-outline'));heading(p.name,stateLabels[p.status]||p.status);const c=card();c.append(el('h2','Seu vínculo'),row('Função no projeto',p.roles.join(' · ')),status('Os módulos de produção serão adicionados quando estiverem disponíveis.'));main.append(c);return;}heading('Meus projetos','Produções em que você participa.');if(!ps.length){main.append(status('Você ainda não está vinculado a um projeto.'));return;}const grid=el('div',undefined,'portal-project-grid');for(const p of ps)grid.append(projectCard(p));main.append(grid);return;}
@@ -47,6 +54,6 @@ export async function mountMemberPortal(client,member,user){
 
   }catch{if(gen===generation)fail()}
  }
- for(const s of sections){const b=el('button',s);b.onclick=()=>navigate(s);nav.append(b)}
+ for(const s of sections)addSection(s,navigate);
  await navigate('Início');
 }
