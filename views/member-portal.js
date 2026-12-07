@@ -4,7 +4,7 @@ export async function mountMemberPortal(client,member,user){
  const el=(tag,content,cls)=>{const n=document.createElement(tag);if(content!==undefined)n.textContent=content;if(cls)n.className=cls;return n};
  const root=document.body;root.className='member-portal';root.replaceChildren();
  const header=el('header',undefined,'portal-header'),brand=el('strong','DubWorks'),logout=el('button','Sair','portal-outline');
- header.append(brand,logout);root.append(header);
+ const brandImage=el('img');brandImage.src='/assets/dubworks_banner_email.jpg';brandImage.alt='DubWorks';brandImage.className='nav-brand-image';brand.replaceChildren(brandImage);header.append(brand,logout);root.append(header);
  const shell=el('div',undefined,'portal-shell'),nav=el('nav',undefined,'portal-nav'),main=el('main',undefined,'portal-main');shell.append(nav,main);root.append(shell);
  const sections=['Início','Seleções','Meus testes','Meus projetos','Perfil'];let generation=0;const storageKey='dubworks:member:'+member.id+':last-project:v1';const initials=String(member.stage_name||member.display_name||'Membro').trim().split(/\s+/).slice(0,2).map(w=>w[0]?.toUpperCase()).join('')||'M';
  const status=(message)=>el('p',message,'portal-muted');
