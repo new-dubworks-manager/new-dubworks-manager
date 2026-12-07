@@ -1,0 +1,104 @@
+/* Shared, semantic UI primitives. Loaded after legacy screen styles, on every viewport. */
+body.manager-demo,body.member-portal,body.auth-page{font-family:var(--ds-font-family);font-size:var(--ds-font-md);font-weight:var(--ds-weight-regular);line-height:var(--ds-line-body);color:var(--ds-color-text-primary)}
+.manager-demo h1,.member-portal h1,.auth-page .auth-card h2{font-size:var(--ds-font-title);font-weight:var(--ds-weight-bold);line-height:var(--ds-line-heading);letter-spacing:-.6px;margin:0 0 var(--ds-space-sm)}
+.manager-demo h2,.member-portal h2,.manager-demo .panel h2,.member-portal .portal-card h2,.manager-demo .resume-panel h2{font-size:var(--ds-font-lg);font-weight:var(--ds-weight-bold);line-height:var(--ds-line-heading);letter-spacing:normal;margin:0 0 var(--ds-space-md)}
+.manager-demo p,.member-portal p,.auth-page p{font-size:var(--ds-font-md);font-weight:var(--ds-weight-regular);line-height:var(--ds-line-body)}
+.manager-demo .muted,.member-portal .portal-muted,.auth-page .auth-footer,.auth-page #auth-message,.manager-demo .pill,.manager-demo .demo-label,.manager-demo .foot,.member-portal .portal-tag,.manager-demo .status,.module-pending,.avatar-picker small,.profile-stats span{font-size:var(--ds-font-sm);line-height:var(--ds-line-body)}
+.eyebrow,.auth-page .auth-kicker,.auth-page .auth-tag,.manager-demo .brand small{font-size:var(--ds-font-sm);font-weight:var(--ds-weight-medium);letter-spacing:1px}
+.manager-demo strong,.member-portal strong,.auth-page strong{font-weight:var(--ds-weight-bold)}
+/* 12-column content grid; named sections retain their existing DOM and actions. */
+.manager-demo #view,.member-portal .portal-main{width:100%;max-width:var(--ds-content-width);margin-inline:auto;min-width:0}
+.manager-demo main{padding:var(--ds-space-lg) var(--ds-space-xl) var(--ds-space-xl)}
+.manager-demo header{max-width:var(--ds-content-width);margin:0 auto var(--ds-space-lg);padding:var(--ds-space-md);gap:var(--ds-space-md)}
+.member-portal .portal-main{padding:var(--ds-space-md) var(--ds-space-lg) var(--ds-space-xl)}
+.manager-demo .dash-heading,.manager-demo .hero{margin-bottom:var(--ds-space-lg);gap:var(--ds-grid-gutter)}
+.manager-demo .home-overview,.member-portal .portal-overview,.manager-demo .split,.manager-demo .grid,.manager-demo .module-grid,.member-portal .portal-project-grid,.profile-layout,.profile-details,.member-directory{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--ds-grid-gutter)}
+.manager-demo .home-overview,.member-portal .portal-overview{margin:var(--ds-space-lg) 0}
+.manager-demo .home-overview>*,.member-portal .portal-overview>*{grid-column:span 6;min-width:0}
+.manager-demo .split>*{grid-column:span 6;min-width:0}
+.manager-demo .grid>*,.manager-demo .module-grid>*,.member-directory>*{grid-column:span 4;min-width:0}
+.member-portal .portal-project-grid>*{grid-column:span 6;min-width:0}
+.profile-layout>.profile-identity{grid-column:span 4;min-width:0}
+.profile-layout>.profile-details{grid-column:span 8;min-width:0}
+.profile-details>*{grid-column:1/-1;min-width:0}
+.manager-demo .metrics,.member-portal .portal-stats{gap:var(--ds-space-sm)}
+/* Cards: clear 1px outlines, 8px corners and restrained elevation. */
+.manager-demo .panel,.member-portal .portal-card,.manager-demo .tile,.manager-demo .metric,.member-portal .portal-stat,.manager-demo header,.member-portal .portal-header,.member-portal .portal-nav,.auth-page .auth-card,.manager-demo .welcome-banner,.member-portal .welcome-banner,.manager-demo .project-hero,.module-hero,.profile-cover{
+ border-radius:var(--ds-radius-md);border-width:var(--ds-border-width);border-style:solid;border-color:var(--ds-color-border);box-shadow:var(--ds-shadow-md)
+}
+.manager-demo .panel,.member-portal .portal-card,.manager-demo .metric,.member-portal .portal-stat,.manager-demo .module-card,.profile-details .linked-project{padding:var(--ds-space-md)}
+.manager-demo .panel,.member-portal .portal-card{background:var(--ds-color-surface)}
+.manager-demo .resume-panel,.member-portal .resume-panel{background:var(--ds-color-surface-raised)}
+.manager-demo .tile{background:var(--ds-color-surface);overflow:hidden;transition:border-color .15s}
+.manager-demo .tile:hover{transform:none;border-color:var(--ds-color-focus)}
+.manager-demo .tile .cover{border-radius:0}
+.manager-demo .tile .meta{padding:var(--ds-space-md)}
+.manager-demo .tile .meta strong{font-size:var(--ds-font-md)}
+.manager-demo .row,.member-portal .portal-row,.manager-demo td,.manager-demo th{padding:var(--ds-space-md);gap:var(--ds-space-sm);border-color:var(--ds-color-border)}
+.manager-demo .row:first-of-type,.member-portal .portal-row:first-of-type{padding-top:var(--ds-space-sm)}
+.manager-demo th{font-size:var(--ds-font-sm);font-weight:var(--ds-weight-medium)}
+.manager-demo .metric .ico,.module-symbol,.resume-cover{border-radius:var(--ds-radius-md);width:40px;height:40px}
+.resume-project{grid-template-columns:40px 1fr;gap:var(--ds-space-md)}
+.manager-demo .metric b,.member-portal .portal-stat strong,.profile-stats b{font-size:var(--ds-font-lg);font-weight:var(--ds-weight-bold)}
+.manager-demo .module-card{min-height:0;gap:var(--ds-space-sm)}
+.module-card .module-symbol,.module-card h2,.module-card p{margin:0}
+.module-pending{margin-top:var(--ds-space-sm)}
+/* Buttons: 40px minimum height; allow wrapping, keyboard focus and touch targets. */
+.manager-demo .primary,.member-portal .portal-primary,.member-portal .portal-outline,.auth-page .auth-btn,.manager-demo .welcome-action,.member-portal .welcome-action,.avatar-pick-label,.manager-demo .tabs button{
+ min-height:var(--ds-button-height);height:auto;padding:var(--ds-space-sm) var(--ds-space-md);border-radius:var(--ds-radius-sm);font-family:var(--ds-font-family);font-size:var(--ds-font-md);font-weight:var(--ds-weight-medium);line-height:1.375;box-shadow:var(--ds-shadow-sm)
+}
+.manager-demo .primary,.member-portal .portal-primary,.auth-page .auth-primary{background:var(--ds-color-brand-primary);color:var(--ds-color-on-primary);border:var(--ds-border-width) solid var(--ds-color-brand-primary)}
+.member-portal .portal-outline,.auth-page .auth-secondary,.manager-demo .tabs button:not(.active){background:transparent;border:var(--ds-border-width) solid var(--ds-color-border);color:var(--ds-color-text-primary)}
+.manager-demo .tabs button.active,.manager-demo nav button.active,.member-portal .portal-nav button.active{background:var(--ds-color-brand-primary);color:var(--ds-color-on-primary);font-weight:var(--ds-weight-bold)}
+.manager-demo nav button,.member-portal .portal-nav button{min-height:var(--ds-button-height);padding:var(--ds-space-sm) var(--ds-space-md);border-radius:var(--ds-radius-sm);font-size:var(--ds-font-md);box-shadow:none}
+.manager-demo .tabs,.manager-demo nav,.member-portal .portal-nav{gap:var(--ds-space-sm)}
+.manager-demo .tabs{margin:var(--ds-space-md) 0}
+.manager-demo .iconbell{width:var(--ds-input-height);height:var(--ds-input-height);border-radius:var(--ds-radius-sm)}
+.manager-demo .pill,.manager-demo .demo-label,.manager-demo .status,.member-portal .portal-tag,.module-pending{border-radius:var(--ds-radius-sm);padding:var(--ds-space-xs) var(--ds-space-sm)}
+button:disabled{cursor:not-allowed;opacity:.55}
+.manager-demo :is(button,input,select,a):focus-visible,.member-portal :is(button,input,select,a):focus-visible,.auth-page :is(button,input,select,a):focus-visible,.avatar-pick-label:focus-within{outline:2px solid var(--ds-color-focus);outline-offset:3px}
+.manager-demo header input,.auth-page .auth-card input:not([type=file]),.auth-page .auth-card select{min-height:var(--ds-input-height);height:var(--ds-input-height);padding:12px;border-radius:var(--ds-radius-sm);border:var(--ds-border-width) solid var(--ds-color-border);font-size:var(--ds-font-md);font-family:var(--ds-font-family);background:var(--ds-color-input);color:var(--ds-color-text-primary)}
+.auth-page .auth-card label{font-size:var(--ds-font-sm);font-weight:var(--ds-weight-medium);margin-bottom:var(--ds-space-sm)}
+.auth-page .auth-card input:focus,.auth-page .auth-card select:focus,.manager-demo header input:focus{border-color:var(--ds-color-focus)}
+.auth-page .auth-card{padding:var(--ds-space-xl)}
+.auth-page .auth-tabs{padding:var(--ds-space-xs);gap:var(--ds-space-xs);border-radius:var(--ds-radius-md);margin-bottom:var(--ds-space-lg)}
+.auth-page .auth-tabs button{min-height:var(--ds-button-height);border-radius:var(--ds-radius-sm);font-weight:var(--ds-weight-medium)}
+.auth-page .auth-intro{margin:var(--ds-space-sm) 0 var(--ds-space-lg)}
+.auth-page .auth-primary{margin-top:var(--ds-space-md)}
+.auth-page #auth-message.error,.auth-page.auth-verified #auth-message.error{color:var(--ds-color-error)}
+.auth-page .verified-check{color:var(--ds-color-success)}
+/* Hero and profile retain the official assets, user photo, and branding. */
+.manager-demo .welcome-banner,.member-portal .welcome-banner,.module-hero,.manager-demo .project-hero{padding:var(--ds-space-lg);gap:var(--ds-grid-gutter);margin-bottom:var(--ds-space-md)}
+.manager-demo .welcome-copy h2,.member-portal .welcome-copy h1,.manager-demo .project-hero h1,.module-hero h2{font-size:var(--ds-font-title);font-weight:var(--ds-weight-bold);line-height:var(--ds-line-heading);letter-spacing:-.6px;margin:var(--ds-space-sm) 0}
+.welcome-avatar{border-width:3px;box-shadow:var(--ds-shadow-md)}
+.welcome-copy p{margin:var(--ds-space-sm) 0 var(--ds-space-md)}
+.profile-layout{margin-inline:var(--ds-space-md)}
+.profile-details{padding-top:var(--ds-space-md)}
+.profile-stats{gap:var(--ds-space-md);padding-top:var(--ds-space-md);margin:var(--ds-space-md) 0}
+.profile-avatar,.profile-avatar.small{border-radius:50%}
+.manager-demo .brand .nav-brand-image,.member-portal .portal-side-brand .nav-brand-image{border-radius:0}
+@media(min-width:768px) and (max-width:1050px){.manager-demo main{padding:var(--ds-space-md)}.manager-demo .grid>*,.manager-demo .module-grid>*,.member-directory>*{grid-column:span 6}.profile-layout>.profile-identity,.profile-layout>.profile-details{grid-column:1/-1}.profile-details{padding-top:0}}
+@media(max-width:767px){
+ .manager-demo main,.member-portal .portal-main{padding:var(--ds-space-md)}
+ .member-portal .portal-main{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+ .manager-demo header{padding:var(--ds-space-sm);margin-bottom:var(--ds-space-md)}
+ .manager-demo h1,.member-portal h1,.auth-page .auth-card h2{font-size:28px}
+ .manager-demo .welcome-copy h2,.member-portal .welcome-copy h1,.manager-demo .project-hero h1{font-size:24px}
+ .manager-demo .welcome-banner,.member-portal .welcome-banner,.module-hero,.manager-demo .project-hero{padding:var(--ds-space-md);gap:var(--ds-space-sm)}
+ .manager-demo .home-overview>*,.member-portal .portal-overview>*,.manager-demo .split>*,.manager-demo .module-grid>*,.member-directory>*,.member-portal .portal-project-grid>*,.profile-layout>.profile-identity,.profile-layout>.profile-details{grid-column:1/-1}
+ .manager-demo .grid>*{grid-column:span 6}
+ .manager-demo .home-overview,.member-portal .portal-overview{margin:var(--ds-space-md) 0}
+ .manager-demo .metrics,.member-portal .portal-stats{gap:var(--ds-space-sm)}
+ .manager-demo .metric,.member-portal .portal-stat{padding:var(--ds-space-sm);font-size:var(--ds-font-sm)}
+ .manager-demo .metric div{font-size:var(--ds-font-sm)}
+ .profile-layout{margin-inline:var(--ds-space-sm)}
+ .profile-details{padding-top:0}
+ .manager-demo .primary,.member-portal .portal-primary,.member-portal .portal-outline,.auth-page .auth-btn,.manager-demo .welcome-action,.member-portal .welcome-action,.manager-demo .tabs button{min-height:var(--ds-touch-height)}
+ body.manager-demo.mobile .bottom-nav button,.member-portal .portal-nav button{font-size:12px;min-height:var(--ds-touch-height);padding:var(--ds-space-xs) 2px;line-height:1.15}
+ .manager-demo .bottom-nav,.member-portal .portal-nav{gap:var(--ds-space-xs);border-radius:var(--ds-radius-md) var(--ds-radius-md) 0 0}
+ .manager-demo td{padding:var(--ds-space-xs) 0}
+ .auth-page .auth-card{padding:var(--ds-space-lg)}
+ .auth-page .auth-main{padding:var(--ds-space-md)}
+ .avatar-picker small{font-size:12px}
+}
+@media(max-width:390px){.manager-demo .grid>*{grid-column:1/-1}.manager-demo .metrics,.member-portal .portal-stats{grid-template-columns:1fr}.manager-demo .welcome-banner,.member-portal .welcome-banner{grid-template-columns:minmax(0,1fr)}.welcome-person{justify-self:center}.manager-demo .dash-heading{flex-wrap:wrap}}

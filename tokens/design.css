@@ -1,0 +1,43 @@
+/* DubWorks design tokens. Existing blue palette retained. Canonical runtime source. */
+:root {
+  --ds-font-family: Inter, Roboto, system-ui, sans-serif;
+  --ds-font-sm: 14px;
+  --ds-font-md: 16px;
+  --ds-font-lg: 20px;
+  --ds-font-title: 32px;
+  --ds-weight-regular: 400;
+  --ds-weight-medium: 500;
+  --ds-weight-bold: 700;
+  --ds-line-body: 1.5;
+  --ds-line-heading: 1.2;
+  --ds-space-xs: 4px;
+  --ds-space-sm: 8px;
+  --ds-space-md: 16px;
+  --ds-space-lg: 24px;
+  --ds-space-xl: 32px;
+  --ds-radius-sm: 4px;
+  --ds-radius-md: 8px;
+  --ds-border-width: 1px;
+  --ds-shadow-sm: none;
+  --ds-shadow-md: 0 2px 8px rgba(0,0,0,.08);
+  --ds-button-height: 40px;
+  --ds-input-height: 44px;
+  --ds-touch-height: 44px;
+  --ds-content-width: 1200px;
+  --ds-grid-gutter: var(--ds-space-md);
+  /* No black/white palette change: these values reflect the current DubWorks theme. */
+  --ds-color-brand-primary: #54d0f8;
+  --ds-color-brand-secondary: #10386d;
+  --ds-color-text-primary: #f5fbff;
+  --ds-color-text-secondary: #d3e9ff;
+  --ds-color-background: #103d78;
+  --ds-color-border: #83ceff33;
+  --ds-color-surface: #164b87;
+  --ds-color-surface-raised: #195a9a;
+  --ds-color-input: #113e7d;
+  --ds-color-focus: #9feaff;
+  --ds-color-on-primary: #103b6b;
+  --ds-color-error: #ffdbc8;
+  --ds-color-success: #9eeac6;
+  --ds-color-disabled: #d3e9ff;
+}
