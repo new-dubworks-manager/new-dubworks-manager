@@ -77,7 +77,7 @@
  .member-mobile .profile-layout,.manager-mobile .profile-layout{display:flex;flex-direction:column;margin:0;gap:12px}
  .member-mobile .profile-layout>*,.manager-mobile .profile-layout>*{width:100%}
  .member-mobile .profile-identity,.manager-mobile .profile-identity{margin-top:-16px!important}
- .member-mobile .profile-avatar,.manager-mobile .profile-avatar{width:80px;height:80px;margin:-48px auto 8px}
+ .member-mobile .profile-identity > .profile-avatar,.manager-mobile .profile-identity > .profile-avatar{width:80px;height:80px;margin:-48px auto 8px}
  .member-mobile .profile-details,.manager-mobile .profile-details{display:flex;flex-direction:column;gap:12px;padding:0}
  .member-mobile .profile-details .portal-card{margin:0}
  .member-mobile .profile-details .portal-row,.manager-mobile .profile-details .row{display:flex;flex-wrap:wrap;justify-content:space-between;padding:8px 0;gap:8px;font-size:14px}
@@ -92,3 +92,16 @@
  .auth-page .auth-card .auth-btn{min-height:44px}
 }
 @media(max-width:350px){.manager-mobile main,.member-mobile .portal-main{padding-inline:12px}.manager-mobile .welcome-banner,.member-mobile .welcome-banner{grid-template-columns:minmax(0,1fr) 68px;gap:8px}.manager-mobile .welcome-avatar,.member-mobile .welcome-avatar{width:64px}.manager-mobile .welcome-copy h2,.member-mobile .welcome-copy h1{font-size:21px}.manager-mobile .grid{grid-template-columns:1fr}.manager-mobile .bottom-nav button span,.member-mobile .portal-nav button span{font-size:10px}}
+
+/* Directory avatars are inline, not overlapping profile-cover avatars. */
+@media(max-width:767px){
+ .manager-mobile #view > h1{font-size:24px;line-height:1.2;margin:0 0 8px}
+ .manager-mobile #view > h1 + p{font-size:14px;line-height:1.45;margin:0 0 16px}
+ .manager-mobile .member-directory{display:flex;flex-direction:column;gap:8px}
+ .manager-mobile .panel.member-directory-item{display:grid;grid-template-columns:44px minmax(0,1fr) 16px;align-items:center;gap:12px;text-align:left;width:100%;min-height:72px;padding:12px;margin:0}
+ .manager-mobile .member-directory-item > .profile-avatar.small{width:44px;height:44px;margin:0;padding:0;font-size:14px;line-height:1;border-width:1px;box-shadow:none;align-self:center}
+ .manager-mobile .member-directory-item > div:nth-child(2){min-width:0;overflow-wrap:anywhere}
+ .manager-mobile .member-directory-item strong{font-size:16px;line-height:1.3;display:block}
+ .manager-mobile .member-directory-item p{font-size:13px;line-height:1.35;margin:4px 0 0}
+ .manager-mobile .member-directory-item > span:last-child{margin:0;justify-self:end;font-size:16px}
+}
