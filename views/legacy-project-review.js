@@ -35,13 +35,13 @@ const characterData=v=>({name:v.name.trim(),image_url:v.image_url.trim()||null,t
 const localDate=d=>{if(!d)return '';const x=new Date(d);if(isNaN(x))return '';return new Date(x.getTime()-x.getTimezoneOffset()*60000).toISOString().slice(0,16)};
 const weekFields=w=>[field('number','Semana / corte',w?.number||1,'number',{min:1,required:true}),field('start_seconds','Início (segundos)',w?.start_seconds??0,'number',{required:true}),field('end_seconds','Fim (segundos)',w?.end_seconds??1,'number',{min:1,required:true}),field('deadline','Prazo',localDate(w?.deadline),'datetime-local'),field('reference_drive_id','ID do material de referência',w?.reference_drive_id)];
 const weekData=v=>{const start=Number(v.start_seconds),end=Number(v.end_seconds);if(!Number.isInteger(start)||!Number.isInteger(end)||end<=start)throw {code:'23514'};return {number:Number(v.number),start_seconds:start,end_seconds:end,deadline:v.deadline?new Date(v.deadline).toISOString():null,reference_drive_id:v.reference_drive_id.trim()||null}};
-export async function renderLegacyReview({client,main,active,back,memberId}){
+export async function renderLegacyReview({client,main,active,back,memberId,initialProjectId=null,initialTab='Visão geral'}){
  const host=el('section',undefined,'legacy-review project-workspace');main.append(host);
  let seq=0,query='',filter='Todos',catalog=[],originals=new Map(),grants=[],selectedTab='Visão geral';const alive=n=>active()&&host.isConnected&&n===seq;
  const can=(module,action)=>grants.some(x=>x.module===module&&x.action===action&&x.scope==='all');
  const memoryKey='dubworks:member:'+memberId+':management:last:v1';
  function checkpoint(project,tab){try{localStorage.setItem(memoryKey,JSON.stringify({projectId:project.id,section:tab}))}catch{}}
- function intro(title,subtitle,goBack){host.replaceChildren(button('← '+(goBack===back?'Portal do membro':'Projetos'),goBack),el('h1',title),el('p',subtitle,'portal-muted'))}
+ function intro(title,subtitle,goBack){host.replaceChildren(button('← '+(goBack===back?'Início':'Projetos'),goBack),el('h1',title),el('p',subtitle,'portal-muted'))}
  function fail(fn){host.append(el('p','Não foi possível consultar os dados. Verifique sua conexão e permissão.','legacy-warning'),button('Tentar novamente',fn))}
  function list(){
   const n=++seq;intro('Projetos','Gerenciamento · dados reais',back);
@@ -97,6 +97,6 @@ export async function renderLegacyReview({client,main,active,back,memberId}){
    const data=await fetchAll(client,q=>q.eq('project_id',p.id));if(!alive(n))return;content.replaceChildren();const groups=new Map();for(const row of data){if(!groups.has(row.source_table))groups.set(row.source_table,[]);groups.get(row.source_table).push(row)}for(const [k,rows] of groups)add(group(labels[k]||readable(k),rows));if(!data.length)add(el('p','Nenhum histórico importado.'));
   }catch(e){if(alive(n)){content.replaceChildren(el('p','Não foi possível carregar esta seção.','legacy-warning'),button('Tentar novamente',()=>open(p,selectedTab)))}}
  }
- async function load(){const n=++seq;intro('Projetos','Carregando catálogo real…',back);try{const [projects,raw,permissions]=await Promise.all([paged(client,'projects','id,name,description,status,cover_url,drive_folder_id',q=>q,'name'),fetchAll(client,q=>q.eq('source_table','projetos')),checked(client.from('module_permissions').select('module,action,scope'))]);if(!alive(n))return;catalog=projects;originals=new Map(raw.map(x=>[x.project_id,x]));grants=permissions;list()}catch{if(alive(n))fail(load)}}
+ async function load(){const n=++seq;intro('Projetos','Carregando catálogo real…',back);try{const [projects,raw,permissions]=await Promise.all([paged(client,'projects','id,name,description,status,cover_url,drive_folder_id',q=>q,'name'),fetchAll(client,q=>q.eq('source_table','projetos')),checked(client.from('module_permissions').select('module,action,scope').eq('member_id',memberId))]);if(!alive(n))return;catalog=projects;originals=new Map(raw.map(x=>[x.project_id,x]));grants=permissions;const initial=catalog.find(p=>p.id===initialProjectId);initialProjectId=null;if(initial)await open(initial,initialTab);else list()}catch{if(alive(n))fail(load)}}
  await load();
 }
