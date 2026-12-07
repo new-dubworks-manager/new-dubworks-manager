@@ -3,6 +3,7 @@ import {readCheckpoint,writeCheckpoint} from './checkpoint.js';
 import {createAvatarPreference} from './avatar.js';
 import {createMemberMobileShell} from './member-mobile.js';
 import {renderLegacyReview} from './legacy-project-review.js';
+import {renderMembersDirectory} from './members-directory.js';
 export async function mountMemberPortal(client,member,user){
  const el=(tag,content,cls)=>{const n=document.createElement(tag);if(content!==undefined)n.textContent=content;if(cls)n.className=cls;return n};
  const root=document.body;root.className='member-portal';root.replaceChildren();
@@ -16,6 +17,8 @@ export async function mountMemberPortal(client,member,user){
  const {main,nav,logout,addSection,activate}=isMobile?createMemberMobileShell(root,el):desktopShell();
  const sections=['Início','Seleções','Meus testes','Meus projetos','Perfil'];
  const {data:reviewGrant}=await client.from('module_permissions').select('module,action,scope').eq('member_id',member.id).eq('module','projects').eq('action','view').eq('scope','all').maybeSingle();
+ const {data:membersGrant}=await client.from('module_permissions').select('module,action,scope').eq('member_id',member.id).eq('module','members').eq('action','view').eq('scope','all').maybeSingle();
+ const canMembers=!!membersGrant;
  const canReview=!!reviewGrant;let generation=0;const storageKey='dubworks:member:'+member.id+':last-project:v1';const initials=String(member.stage_name||member.display_name||'Membro').trim().split(/\s+/).slice(0,2).map(w=>w[0]?.toUpperCase()).join('')||'M';
  const memberAvatar=createAvatarPreference('dubworks:member:'+member.id+':avatar:v1',initials,user.user_metadata?.avatar_url||user.user_metadata?.picture);
  const status=(message)=>el('p',message,'portal-muted');
@@ -36,10 +39,12 @@ export async function mountMemberPortal(client,member,user){
  async function navigate(section,projectId=null){
   lastSection=section;lastProject=projectId;const gen=++generation;main.replaceChildren();activate(section);
   try{
+   if(section==='Membros'){if(!canMembers){heading('Acesso restrito');return;}await renderMembersDirectory({client,main,active:()=>gen===generation,back:()=>navigate('Início')});return;}
    if(section==='Projetos importados'){if(!canReview){heading('Acesso restrito','Seu perfil não possui permissão para consultar os projetos importados.');return;}await renderLegacyReview({client,main,active:()=>gen===generation,back:()=>navigate('Início'),memberId:member.id});return;}
    if(section==='Início'){
     const welcome=el('section',undefined,'welcome-banner'),copy=el('div',undefined,'welcome-copy'),img=el('div',undefined,'welcome-person');img.append(memberAvatar.avatar('welcome-avatar'));copy.append(el('span','PORTAL DO MEMBRO','eyebrow'),el('h1','Bem-vindo de volta, '+(member.stage_name||member.display_name)+'!'),el('p','Encontre seu próximo personagem e acompanhe seus projetos.'),action('Ver seleções →',()=>navigate('Seleções'),'welcome-action'));welcome.append(copy,img);main.append(welcome);
     if(canReview){const review=card();review.classList.add('legacy-entry');review.append(el('span','GERENCIAMENTO','eyebrow'),el('h2','Gerenciamento de projetos'),status('Cadastre, edite e revise os projetos reais, sem alterar o sistema anterior.'),action('Acessar gerenciamento →',()=>navigate('Projetos importados')));main.append(review)}
+    if(canMembers){const directory=card();directory.append(el('span','COMUNIDADE','eyebrow'),el('h2','Membros da DubWorks'),status('Cadastros antigos importados e novos membros em uma única lista.'),action('Ver membros →',()=>navigate('Membros')));main.append(directory)}
     const overview=el('div',undefined,'portal-overview'),resume=card(),stats=el('div',undefined,'portal-stats');resume.classList.add('resume-panel');resume.append(el('span','CONTINUE DE ONDE PAROU','eyebrow'),el('h2','Último projeto'),status('Carregando projetos…'));overview.append(resume,stats);main.append(overview);
     const result=await Promise.allSettled([linkedProjects(),client.from('auditions').select('id',{count:'exact',head:true}),client.from('portal_vacancies').select('character_id',{count:'exact',head:true})]);if(gen!==generation)return;
     const ps=result[0].status==='fulfilled'?result[0].value:null;const last=readCheckpoint(storageKey),p=ps?.find(p=>p.id===last?.projectId);resume.replaceChildren(el('span','CONTINUE DE ONDE PAROU','eyebrow'),el('h2','Último projeto'));if(p){resume.append(el('strong',p.name,'resume-name'),status((stateLabels[p.status]||p.status)+' · Último projeto aberto'),action('Continuar projeto →',()=>navigate('Meus projetos',p.id)))}else{resume.append(status(ps===null?'Não foi possível consultar seus projetos.':'Abra um projeto para retomar por aqui.'),action('Meus projetos →',()=>navigate('Meus projetos'),'portal-outline'))}
@@ -61,5 +66,6 @@ export async function mountMemberPortal(client,member,user){
  }
  for(const s of sections)addSection(s,navigate);
  if(canReview&&!isMobile)addSection('Projetos importados',navigate);
+ if(canMembers&&!isMobile)addSection('Membros',navigate);
  await navigate('Início');
 }
