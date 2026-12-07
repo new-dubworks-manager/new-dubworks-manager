@@ -1,0 +1,59 @@
+
+/* Rounded blue dashboard system, shared by management demo and member portal. */
+.manager-demo,.member-portal{--dash-surface:#14243a;--dash-border:#263c55;--dash-soft:#9fb3cb;background:#0a1422;color:#f4f8ff}
+.manager-demo main{padding:26px 34px 56px;max-width:none}
+.manager-demo aside{background:#101c2c;border-right:1px solid #25364c;padding:22px 14px}
+.manager-demo header{background:#142237;padding:12px 16px;border-radius:22px;margin-bottom:26px;border:1px solid #243b55}
+.manager-demo header input{border-radius:24px;background:#0d1929;border:1px solid #2b4059}
+.manager-demo .panel,.member-portal .portal-card{background:var(--dash-surface);border:1px solid var(--dash-border);border-radius:22px;box-shadow:0 6px 20px #00000012;padding:23px}
+.manager-demo .dash-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+.dash-heading h1{margin:4px 0;font-size:32px;letter-spacing:-1px}.dash-heading p{margin:0}
+.eyebrow{font-size:11px;font-weight:750;letter-spacing:1.5px;color:#a9ccf3}
+.demo-label{font-size:11px;color:#b3c2d4;border:1px solid #334965;padding:6px 10px;border-radius:20px;white-space:nowrap}
+.welcome-banner{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center;gap:22px;min-height:216px;overflow:hidden;padding:26px 28px;border:1px solid #2872bc;border-radius:24px;background:linear-gradient(110deg,#0c4897,#0a70d4 72%,#078be2);color:white}
+.welcome-copy h1,.welcome-copy h2{font-size:clamp(26px,2.8vw,42px);letter-spacing:-1.2px;line-height:1.13;margin:10px 0;font-weight:780;color:white}
+.welcome-copy p{font-size:14px;line-height:1.5;color:#e3f2ff;margin:8px 0 20px}
+.welcome-art{display:block;max-width:100%;width:100%;height:auto;border-radius:16px}
+.welcome-action{display:inline-flex;align-items:center;justify-content:center;gap:12px;background:#f4f9ff;color:#104580;border-radius:24px;padding:10px 18px;font-weight:700;min-height:42px}
+.welcome-action:hover{background:#d9efff}
+.home-overview,.portal-overview{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;margin:20px 0}
+.manager-demo .metrics,.portal-stats{display:grid;grid-template-columns:1fr;gap:10px;margin:0;align-content:stretch}
+.manager-demo .metric,.portal-stat{background:#14243a;border:1px solid #263c55;border-radius:18px;padding:12px 17px;display:flex;gap:14px;align-items:center;min-width:0}
+.manager-demo .metric .ico{width:44px;height:44px;display:grid;place-items:center;padding:0;border-radius:14px;background:#1c4271;color:#8ad3ff}
+.manager-demo .metric div{display:flex;align-items:center;justify-content:space-between;gap:14px;flex:1}.manager-demo .metric b{font-size:26px}
+.resume-panel h2{margin:9px 0 16px;font-size:24px}.resume-panel p{color:#a9bdd5;font-size:14px}.resume-panel .primary,.resume-panel .portal-primary,.resume-panel .portal-outline{margin-top:12px;border-radius:24px}
+.resume-project{display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:center}
+.resume-cover{width:64px;height:64px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),#112c54);font-size:32px;color:#ddf4ff}
+.resume-project strong,.resume-name{font-size:20px;display:block;overflow-wrap:anywhere}.resume-project p{margin:4px 0}.resume-project .bar{margin-top:8px}
+.manager-demo .split{gap:18px}.manager-demo .panel h2{font-size:19px}.manager-demo .resume-panel h2{font-size:24px}
+.manager-demo .tile{border-radius:20px}.manager-demo .tabs button,.manager-demo .primary{border-radius:24px}
+.member-directory{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.member-directory-item{display:flex;align-items:center;gap:16px;text-align:left;min-width:0}
+.member-directory-item p{margin:4px 0}.member-directory-item>span{margin-left:auto}
+.member-profile{margin-top:22px;position:relative}
+.profile-cover{width:100%;min-height:174px;max-height:258px;aspect-ratio:4.3/1;background:linear-gradient(110deg,#074ca2,#0b84de);border-radius:24px;overflow:hidden;display:flex;align-items:center;justify-content:flex-end}
+.profile-cover img{height:100%;max-width:100%;width:auto;object-fit:contain;display:block}
+.profile-layout{display:grid;grid-template-columns:minmax(235px,.8fr) minmax(0,1.7fr);align-items:start;gap:18px;margin:0 18px}
+.profile-identity{position:relative;margin-top:-42px!important;text-align:center;z-index:1}
+.profile-avatar{width:96px;height:96px;border-radius:50%;border:5px solid #14243a;box-shadow:0 0 0 2px #328ce2;display:grid;place-items:center;background:linear-gradient(135deg,#0877dd,#1ba9f3);color:white;font-size:34px;font-weight:750;margin:-64px auto 16px}
+.profile-avatar.small{width:50px;height:50px;margin:0;font-size:18px;border:2px solid #285a8e;box-shadow:none;flex:none}
+.profile-identity h2{margin:8px 0 4px!important;overflow-wrap:anywhere}.profile-identity p{margin:5px 0 13px}
+.profile-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:1px solid #30445e;padding-top:16px;margin:20px 0}
+.profile-stats div{display:grid;gap:4px}.profile-stats b{font-size:25px;color:#f2f7ff}.profile-stats span{font-size:12px;color:#a0b6cf}
+.profile-details{display:grid;gap:16px;padding-top:18px;min-width:0}.profile-details .portal-card{margin:0}
+.profile-details .row,.profile-details .portal-row{overflow-wrap:anywhere;align-items:start;gap:10px}.profile-details .row span:last-child{margin-left:auto;text-align:right}
+.member-portal .portal-header{margin:14px 22px;padding:14px 20px;border-radius:22px;background:#14243a;border:1px solid #263c55}
+.member-portal .portal-shell{grid-template-columns:200px minmax(0,1fr);min-height:calc(100dvh - 105px)}
+.member-portal .portal-nav{margin:0 0 20px 22px;padding:12px;background:#14243a;border:1px solid #263c55;border-radius:22px;align-self:start;min-height:380px}
+.member-portal .portal-nav button{border-radius:14px;padding:12px 14px}
+.member-portal .portal-nav button.active{background:#0874e8;color:white}
+.member-portal .portal-main{max-width:1400px;padding:6px 24px 56px;margin:0}
+.member-portal .portal-main .welcome-banner{margin:0 0 18px}
+.member-portal .portal-overview .portal-card{margin:0}
+.portal-stat{text-align:left;justify-content:space-between;color:#b4c8de;min-height:56px}.portal-stat strong{font-size:24px;color:white}.portal-stat:hover{border-color:#469cf0}
+.portal-project-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.portal-tag{display:inline-block;font-size:12px;border-radius:20px;padding:5px 11px;background:#1b4976;color:#cceaff;font-weight:600;margin-bottom:9px}
+.linked-project .portal-outline{margin-top:8px}.profile-details .linked-project{margin-top:14px;border-radius:15px;padding:16px;background:#101e30}
+.member-portal .portal-primary,.member-portal .portal-outline{border-radius:24px}
+@media(max-width:1000px){.manager-demo main{padding:20px}.welcome-banner{gap:16px;padding:20px}.profile-layout{grid-template-columns:minmax(175px,.8fr) minmax(0,1.4fr);margin:0 10px}.manager-demo .metrics{grid-template-columns:1fr}}
+@media(max-width:767px){.manager-demo main{padding:16px}.manager-demo header{padding:9px;border-radius:16px}.dash-heading{align-items:start!important}.demo-label{font-size:10px;padding:5px 7px}.welcome-banner{grid-template-columns:1fr;gap:16px;padding:20px;min-height:0;border-radius:20px}.welcome-copy h1,.welcome-copy h2{font-size:29px}.welcome-art{max-height:132px;object-fit:cover;object-position:center}.home-overview,.portal-overview{grid-template-columns:1fr;gap:12px;margin:16px 0}.manager-demo .metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.manager-demo .metric{padding:12px 9px;display:grid;gap:7px}.manager-demo .metric .ico{width:32px;height:32px;font-size:18px}.manager-demo .metric div{display:grid;gap:3px;font-size:11px}.manager-demo .metric b{font-size:23px}.manager-demo .panel,.member-portal .portal-card{padding:17px;border-radius:18px}.manager-demo .split{grid-template-columns:1fr}.profile-cover{min-height:150px;border-radius:20px;aspect-ratio:2.8/1}.profile-layout{grid-template-columns:1fr;gap:12px;margin:0 8px}.profile-identity{margin-top:-26px!important}.profile-avatar{width:80px;height:80px;margin-top:-48px;font-size:26px}.profile-details{padding:0}.member-portal .portal-header{margin:10px 12px;padding:12px 15px;border-radius:18px}.member-portal .portal-shell{display:block}.member-portal .portal-main{padding:12px 16px 106px}.member-portal .portal-nav{position:fixed;bottom:0;left:0;right:0;margin:0;min-height:0;border-radius:18px 18px 0 0;padding:5px 3px calc(7px + env(safe-area-inset-bottom));grid-template-columns:repeat(5,minmax(0,1fr))}.member-portal .portal-nav button{padding:8px 2px;border-radius:10px;font-size:11px}.portal-project-grid{grid-template-columns:1fr}.portal-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.portal-stat{display:grid;gap:4px;padding:12px 9px;font-size:11px}.portal-stat strong{font-size:23px}.profile-details .portal-row{font-size:13px}}
