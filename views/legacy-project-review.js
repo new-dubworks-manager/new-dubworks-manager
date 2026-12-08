@@ -167,6 +167,44 @@ export async function renderLegacyReview({client,main,active,back,memberId,initi
     search.oninput=refresh;filter.onchange=refresh;weekFilter.onchange=refresh;
     const focus=reviewFocus;reviewFocus=null;const resume=focus?rows.find(x=>String(x.source_key)===String(focus)):resumeKey?.startsWith(prefix)?rows.find(x=>prefix+x.source_key===resumeKey):null;if(resume)resumeKey=null;
     drawList();if(resume||visible.length)choose(resume||visible[0]);else renderDetail(null);
+    if(delivery){
+     const pending=card('Pendências de entrega por semana');pending.append(el('p','Carregando personagens e semanas…','portal-muted'));workspace.append(pending);
+     try{
+      const [episodes,weeks,characters,links,legacyEpisodes,cuts,rosters,projectWeeks,projectRoster,cast,castState]=await Promise.all([
+       checked(client.from('episodes').select('*').eq('project_id',p.id).order('number')),
+       checked(client.from('weeks').select('*').eq('project_id',p.id).order('number')),
+       paged(client,'characters','id,name',q=>q.eq('project_id',p.id),'name'),
+       checked(client.from('week_characters').select('week_id,character_id').eq('project_id',p.id)),
+       ...['projeto_episodios','episodio_cortes','episodio_semana_elenco','projeto_semanas','projeto_semana_elenco','elenco'].map(dataFor),
+       checked(client.rpc('cast_workspace',{p_project:p.id}))
+      ]);
+      if(!alive(n))return;
+      const normal=s=>String(s??'').normalize('NFKC').trim().toLocaleLowerCase('pt-BR');
+      const replaced=new Set((castState.reconciled||[]).map(id=>normal(characters.find(c=>c.id===id)?.name)).filter(Boolean));
+      const currentCast=[...cast.filter(x=>!replaced.has(normal(x.payload.personagem))),...(castState.assignments||[]).filter(a=>!a.ended_at&&a.episode_id===null).map(a=>({payload:{personagem:characters.find(c=>c.id===a.character_id)?.name,dublador:a.name,ativo:true}}))];
+      const tracking=episodeTracking({episodes,weeks,characters,links,legacyEpisodes,cuts,rosters,projectWeeks,projectRoster,cast:currentCast,deliveries:rows,events});
+      pending.replaceChildren(el('h2','Pendências de entrega por semana'),el('p','Quem ainda não tem gravação identificada, conforme os personagens já previstos nas semanas. Pendência de avaliação não é falta de entrega.','portal-muted'));
+      const groups=[...tracking.byEpisode.flatMap(e=>e.weeks.map(w=>({w,episode:episodes.find(x=>x.id===e.id)}))),...tracking.unassigned.map(w=>({w,episode:null}))];
+      let shown=0,defined=0,undefinedCount=0;
+      for(const {w,episode} of groups){
+       if(!w.expected.length){undefinedCount++;continue}defined++;
+       const outstanding=w.expected.flatMap(x=>{
+        const reliable=x.matches.filter(d=>d.file&&!d.conflict);
+        const otherScope=!episode&&tracking.byEpisode.some(e=>e.weeks.some(g=>g.week===w.week&&g.received.some(d=>normal(d.name)===normal(x.name)&&d.file)));
+        if(reliable.length)return [];
+        const uncertain=x.possible.length>0||x.matches.some(d=>d.conflict)||otherScope;
+        return [{...x,reason:uncertain?'Vínculo a confirmar':x.matches.length?'Envio sem arquivo':episode?'Sem entrega vinculada':'Sem envio registrado na semana',uncertain}];
+       });
+       if(!outstanding.length)continue;
+       shown+=outstanding.length;const section=el('section',undefined,'workspace-week');
+       section.append(el('h3',(episode?'EP '+episode.number+' · ':'')+(w.week?'Semana '+String(w.week).padStart(2,'0'):'Semana não informada')+(episode?'':' · Episódio não confirmado')));
+       for(const x of outstanding){const line=el('div',undefined,'project-info-tile');line.style.marginTop='8px';line.append(el('strong',x.name),el('span',x.actors.join(' / ')||'Dublador não definido','portal-muted'),el('span',x.reason,'legacy-warning'));section.append(line)}
+       pending.append(section);
+      }
+      if(!shown)pending.append(el('p',defined?'Nenhuma falta de entrega identificada nas semanas com elenco definido.':'Ainda não há escalação semanal suficiente para identificar quem falta entregar.','portal-muted'));
+      if(undefinedCount)pending.append(el('p',undefinedCount+' semana(s) sem elenco definido: não é possível identificar faltas nesses registros.','legacy-warning'));
+     }catch{if(alive(n))pending.replaceChildren(el('h2','Pendências de entrega por semana'),el('p','Não foi possível consultar as pendências. As entregas e avaliações acima continuam disponíveis.','legacy-warning'))}
+    }
     if(!delivery){const vacancies=await dataFor('selecao_vagas');if(vacancies.length&&alive(n))add(group('Vagas registradas',vacancies));if(alive(n)&&!content.querySelector('.project-selections'))await showSelections({host:content,active:()=>alive(n),projectId:p.id})}
     return;
    }
