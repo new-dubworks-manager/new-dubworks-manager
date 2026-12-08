@@ -47,7 +47,7 @@ export async function mountMemberPortal(client,member,user){
  async function navigate(section,projectId=null,projectTab='Visão geral',draftKey=null){
   if(!sections.includes(section))section='Início';lastSection=section;lastProject=projectId;lastTab=projectTab;lastDraft=draftKey;const gen=++generation;main.replaceChildren();activate(section);
   try{
-   if(section==='Membros'){await renderMembersDirectory({client,main,active:()=>gen===generation,back:()=>navigate('Início'),canManage:canMembers});return;}
+   if(section==='Membros'){await renderMembersDirectory({client,main,active:()=>gen===generation,back:()=>navigate('Início'),canManage:canMembers,canEdit:has('settings','manage_permissions'),actorId:member.id,availableGrants:access||[]});return;}
    if(section==='Projetos'){await renderLegacyReview({client,main,active:()=>gen===generation,back:()=>navigate('Início'),memberId:member.id,initialProjectId:projectId,initialTab:projectTab,canReview,drafts,initialDraftKey:draftKey,showSelections:opts=>renderProjectSelections({client,member,user,drafts,canApprove:has('selections','approve'),...opts})});return;}
    if(section==='Início'){
     const welcome=el('section',undefined,'welcome-banner'),copy=el('div',undefined,'welcome-copy'),img=el('div',undefined,'welcome-person');img.append(memberAvatar.avatar('welcome-avatar'));copy.append(el('span','DUBWORKS MANAGER','eyebrow'),el('h1','Bem-vindo de volta, '+(member.stage_name||member.display_name)+'!'),el('p','Acompanhe seus projetos e as novidades da DubWorks.'),action('Ver projetos →',()=>navigate('Projetos'),'welcome-action'));welcome.append(copy,img);main.append(welcome);
