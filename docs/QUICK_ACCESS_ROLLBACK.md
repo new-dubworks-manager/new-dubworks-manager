@@ -1,0 +1,1 @@
+Ponto anterior: commit 7f3790d97140cf4b52ecbed9fc94542f6bb7ef8b, branch backup/antes-atalhos-2026-12-08, deployment dpl_qBW52npSgLi2Cn92pHZ7RQEBahWZ. Alterações exclusivamente de interface: atalhos nos cards e retomada, personagens visíveis nas semanas, filtros clicáveis, salto para pendências, salvar e próximo. Nenhuma migração de banco.
