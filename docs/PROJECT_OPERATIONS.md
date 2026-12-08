@@ -1,0 +1,1 @@
+Arquivos: índice privado do Drive, navegação por pasta e prévia individual. Indexação inicial Beastars e Bunnicula; não há atualização automática. Elenco: vínculos vigentes conforme ativo=true na origem, histórico separado; não atribui membros por nome. Avaliação: player, detalhes e formulário antes da lista de envios.
