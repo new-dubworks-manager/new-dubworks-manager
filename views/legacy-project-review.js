@@ -198,7 +198,7 @@ export async function renderLegacyReview({client,main,active,back,memberId,initi
        if(!outstanding.length)continue;
        shown+=outstanding.length;const section=el('section',undefined,'workspace-week');
        section.append(el('h3',(episode?'EP '+episode.number+' · ':'')+(w.week?'Semana '+String(w.week).padStart(2,'0'):'Semana não informada')+(episode?'':' · Episódio não confirmado')));
-       for(const x of outstanding){const line=el('div',undefined,'project-info-tile');line.style.marginTop='8px';line.append(el('strong',x.name),el('span',x.actors.join(' / ')||'Dublador não definido','portal-muted'),el('span',x.reason,'legacy-warning'));section.append(line)}
+       const compactGrid=el('div',undefined,'pending-delivery-grid');for(const x of outstanding){const line=el('div',undefined,'project-info-tile pending-delivery-item');line.append(el('strong',x.name),el('span',x.actors.join(' / ')||'Dublador não definido','portal-muted'),el('span',x.reason,'legacy-warning'));compactGrid.append(line)}section.append(compactGrid);
        pending.append(section);
       }
       if(!shown)pending.append(el('p',defined?'Nenhuma falta de entrega identificada nas semanas com elenco definido.':'Ainda não há escalação semanal suficiente para identificar quem falta entregar.','portal-muted'));
