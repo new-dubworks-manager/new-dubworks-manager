@@ -1,0 +1,9 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {weeklyStatus,buildWeeklyRows,reviewState} from '../views/operational-status.js';
+const entry=(matches=[],possible=[])=>({name:'Raven',actors:['Giovanna'],matches,possible});
+const delivery=(state='pendente',file=true,conflict=false)=>({key:'1',actor:'Dublador original',state,file,conflict,date:'2026-12-01'});
+test('distinguishes delivery from review',()=>{assert.equal(weeklyStatus(entry([delivery()])).key,'received');assert.equal(weeklyStatus(entry([delivery('aprovado')])).key,'approved');assert.equal(weeklyStatus(entry([delivery('regravacao')])).key,'revision');});
+test('missing and ambiguous records never present as approved',()=>{assert.equal(weeklyStatus(entry()).key,'missing');assert.equal(weeklyStatus(entry([delivery('aprovado',false)])).label,'Envio sem arquivo');assert.equal(weeklyStatus(entry([], [delivery('aprovado')])).key,'uncertain');assert.equal(weeklyStatus(entry([delivery('aprovado',true,true)])).key,'uncertain');assert.equal(weeklyStatus(entry(),{otherScope:true}).key,'uncertain');});
+test('weekly rows preserve identity of historical recording',()=>{const w={week:2,expected:[entry([delivery('aprovado')])],received:[]};const result=buildWeeklyRows({byEpisode:[{id:'ep1',weeks:[w,{week:3,expected:[],received:[]}]}],unassigned:[]},[{id:'ep1',number:1,title:'Título'}]);assert.equal(result.undefinedWeeks,1);assert.equal(result.rows[0].actualActor,'Dublador original');assert.equal(result.rows[0].episodeNumber,1);assert.equal(result.rows[0].week,2);});
+test('review event overrides historical status',()=>{const item={source_key:'1',payload:{status:'pendente'}};const events=[{source_key:'1',decision:'pendente',created_at:'2026-12-01',id:'1'},{source_key:'1',decision:'aprovado',created_at:'2026-12-02',id:'2'}];assert.equal(reviewState(item,events),'aprovado')});

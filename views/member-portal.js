@@ -6,6 +6,7 @@ import {renderProjectSelections} from './project-selections.js';
 import {createAvatarPreference} from './avatar.js';
 import {createMemberMobileShell} from './member-mobile.js';
 import {renderLegacyReview} from './legacy-project-review.js';
+import {renderOperationalHome} from './operational-home.js';
 import {renderMembersDirectory} from './members-directory.js';
 export async function mountMemberPortal(client,member,user){
  const el=(tag,content,cls)=>{const n=document.createElement(tag);if(content!==undefined)n.textContent=content;if(cls)n.className=cls;return n};
@@ -44,13 +45,14 @@ export async function mountMemberPortal(client,member,user){
  const stateLabels={planning:'Planejamento',selection:'Em seleção',production:'Em produção',editing:'Em edição',completed:'Finalizado',archived:'Arquivado'};
  async function linkedProjects(){const {data:links,error}=await client.from('project_members').select('project_id,role').eq('member_id',member.id).is('ended_at',null);if(error)throw error;const ids=[...new Set(links.map(x=>x.project_id))];if(!ids.length)return [];const {data,error:pe}=await client.from('projects').select('id,name,status').in('id',ids);if(pe)throw pe;return data.map(p=>({...p,roles:links.filter(x=>x.project_id===p.id).map(x=>displayRole(x.role))}))}
  function projectCard(p){const c=card();c.classList.add('linked-project');c.append(el('span',stateLabels[p.status]||p.status,'portal-tag'),el('h2',p.name),status(p.roles.join(' · ')),action('Abrir projeto →',()=>navigate('Projetos',p.id),'portal-outline'));return c}
- async function navigate(section,projectId=null,projectTab='Visão geral',draftKey=null){
+ async function navigate(section,projectId=null,projectTab='Visão geral',draftKey=null,reviewKey=null,reviewFilter=null){
   if(!sections.includes(section))section='Início';lastSection=section;lastProject=projectId;lastTab=projectTab;lastDraft=draftKey;const gen=++generation;main.replaceChildren();activate(section);
   try{
    if(section==='Membros'){await renderMembersDirectory({client,main,active:()=>gen===generation,back:()=>navigate('Início'),canManage:canMembers,canEdit:has('settings','manage_permissions'),actorId:member.id,availableGrants:access||[]});return;}
-   if(section==='Projetos'){await renderLegacyReview({client,main,active:()=>gen===generation,back:()=>navigate('Início'),memberId:member.id,initialProjectId:projectId,initialTab:projectTab,canReview,drafts,initialDraftKey:draftKey,showSelections:opts=>renderProjectSelections({client,member,user,drafts,canApprove:has('selections','approve'),...opts})});return;}
+   if(section==='Projetos'){await renderLegacyReview({client,main,active:()=>gen===generation,back:()=>navigate('Início'),memberId:member.id,initialProjectId:projectId,initialTab:projectTab,canReview,drafts,initialDraftKey:draftKey,initialReviewKey:reviewKey,initialReviewFilter:reviewFilter,showSelections:opts=>renderProjectSelections({client,member,user,drafts,canApprove:has('selections','approve'),...opts})});return;}
    if(section==='Início'){
     const welcome=el('section',undefined,'welcome-banner'),copy=el('div',undefined,'welcome-copy'),img=el('div',undefined,'welcome-person');img.append(memberAvatar.avatar('welcome-avatar'));copy.append(el('span','DUBWORKS MANAGER','eyebrow'),el('h1','Bem-vindo de volta, '+(member.stage_name||member.display_name)+'!'),el('p','Acompanhe seus projetos e as novidades da DubWorks.'),action('Ver projetos →',()=>navigate('Projetos'),'welcome-action'));welcome.append(copy,img);main.append(welcome);
+    if(canReview){welcome.classList.add('operational-welcome');const central=el('div',undefined,'operational-central');main.append(central);void renderOperationalHome({client,host:central,active:()=>gen===generation,navigate,canApproveSelections:has('selections','approve')});}
     if(accessError)main.append(status('Não foi possível carregar suas permissões. Recarregue a página para tentar novamente.'));
     const overview=el('div',undefined,'portal-overview'),resume=card(),stats=el('div',undefined,'portal-stats');resume.classList.add('resume-panel');resume.append(el('span','CONTINUE DE ONDE PAROU','eyebrow'),el('h2','Retome suas atividades'),status('Carregando…'));overview.append(resume,stats);main.append(overview);
     const last=readCheckpoint('dubworks:member:'+member.id+':management:last:v1')||readCheckpoint(storageKey);

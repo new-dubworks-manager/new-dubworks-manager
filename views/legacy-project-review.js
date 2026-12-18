@@ -1,3 +1,4 @@
+import {buildWeeklyRows} from './operational-status.js';
 import {episodeTracking,weekNumber} from './episode-tracking.js';
 import {renderProjectFiles} from './project-files-browser.js';
 import {mediaPlayer} from './review-media.js';
@@ -42,9 +43,9 @@ const characterData=v=>({name:v.name.trim(),image_url:v.image_url.trim()||null,t
 const localDate=d=>{if(!d)return '';const x=new Date(d);if(isNaN(x))return '';return new Date(x.getTime()-x.getTimezoneOffset()*60000).toISOString().slice(0,16)};
 const weekFields=w=>[field('number','Semana / corte',w?.number||1,'number',{min:1,required:true}),field('start_seconds','Início (segundos)',w?.start_seconds??0,'number',{required:true}),field('end_seconds','Fim (segundos)',w?.end_seconds??1,'number',{min:1,required:true}),field('deadline','Prazo',localDate(w?.deadline),'datetime-local'),field('reference_drive_id','ID do material de referência',w?.reference_drive_id)];
 const weekData=v=>{const start=Number(v.start_seconds),end=Number(v.end_seconds);if(!Number.isInteger(start)||!Number.isInteger(end)||end<=start)throw {code:'23514'};return {number:Number(v.number),start_seconds:start,end_seconds:end,deadline:v.deadline?new Date(v.deadline).toISOString():null,reference_drive_id:v.reference_drive_id.trim()||null}};
-export async function renderLegacyReview({client,main,active,back,memberId,initialProjectId=null,initialTab='Visão geral',canReview=false,drafts,initialDraftKey=null,showSelections}){
+export async function renderLegacyReview({client,main,active,back,memberId,initialProjectId=null,initialTab='Visão geral',canReview=false,drafts,initialDraftKey=null,initialReviewKey=null,initialReviewFilter=null,showSelections}){
  const host=el('section',undefined,'legacy-review project-workspace');main.append(host);
- let seq=0,query='',filter='Todos',catalog=[],originals=new Map(),grants=[],selectedTab='Visão geral';let resumeKey=initialDraftKey,reviewFocus=null;const alive=n=>active()&&host.isConnected&&n===seq;
+ let seq=0,query='',filter='Todos',catalog=[],originals=new Map(),grants=[],selectedTab='Visão geral';let resumeKey=initialDraftKey,reviewFocus=initialReviewKey,reviewFilter=initialReviewFilter;const alive=n=>active()&&host.isConnected&&n===seq;
  const can=(module,action)=>canReview&&grants.some(x=>x.module===module&&x.action===action&&x.scope==='all');
  const memoryKey='dubworks:member:'+memberId+':management:last:v1';
  function checkpoint(project,tab){try{localStorage.setItem(memoryKey,JSON.stringify({projectId:project.id,section:tab}))}catch{}}
@@ -58,9 +59,9 @@ export async function renderLegacyReview({client,main,active,back,memberId,initi
   const top=el('div',undefined,'workspace-actions');if(can('projects','create'))top.append(button('+ Novo projeto',()=>editProject(null),'portal-primary'));if(canReview)top.append(button('Registros sem projeto identificado',()=>orphans()));if(top.childNodes.length)host.append(top);
   try{const last=JSON.parse(localStorage.getItem(memoryKey));const p=catalog.find(p=>p.id===last?.projectId);if(p){const c=card('Continue de onde parou');c.append(el('p',p.name+' · '+str(last.section)),button('Continuar projeto →',()=>open(p,last.section),'portal-primary'));host.append(c)}}catch{}
   const toolbar=el('div',undefined,'legacy-toolbar'),search=el('input');search.type='search';search.placeholder='Buscar projeto';search.setAttribute('aria-label','Buscar projetos');search.value=query;
-  const select=el('select');select.setAttribute('aria-label','Filtrar projetos');for(const name of ['Todos','Não arquivados','Arquivados']){const o=el('option',name);o.value=name;select.append(o)}select.value=filter;
+  const select=el('select');select.setAttribute('aria-label','Filtrar projetos');for(const name of ['Todos','Não arquivados',...Object.values(projectStates)]){const o=el('option',name);o.value=name;select.append(o)}select.value=filter;
   const result=el('p',undefined,'portal-muted'),grid=el('div',undefined,'legacy-grid');
-  function draw(){if(!alive(n))return;query=search.value;filter=select.value;const term=query.trim().toLocaleLowerCase('pt-BR');const visible=catalog.filter(p=>(filter==='Todos'||(filter==='Arquivados'?p.status==='archived':p.status!=='archived'))&&p.name.toLocaleLowerCase('pt-BR').includes(term));result.textContent=visible.length+' de '+catalog.length+' projetos';grid.replaceChildren();for(const p of visible){const c=button('',()=>open(p,'Visão geral'),'portal-card project-cover-card');c.setAttribute('aria-label','Abrir projeto '+p.name);const banner=projectBanner(p),body=el('div',undefined,'project-card-copy');body.append(el('h2',p.name),el('span','Abrir projeto →','project-card-link'));c.append(banner,body);grid.append(c)}}
+  function draw(){if(!alive(n))return;query=search.value;filter=select.value;const term=query.trim().toLocaleLowerCase('pt-BR');const visible=catalog.filter(p=>(filter==='Todos'||(filter==='Não arquivados'?p.status!=='archived':projectStates[p.status]===filter))&&p.name.toLocaleLowerCase('pt-BR').includes(term));result.textContent=visible.length+' de '+catalog.length+' projetos';grid.replaceChildren();for(const p of visible){const c=button('',()=>open(p,'Visão geral'),'portal-card project-cover-card');c.setAttribute('aria-label','Abrir projeto '+p.name);const banner=projectBanner(p),body=el('div',undefined,'project-card-copy');body.append(el('h2',p.name),el('span','Abrir projeto →','project-card-link'));c.append(banner,body);grid.append(c)}}
   search.oninput=draw;select.onchange=draw;toolbar.append(search,select);host.append(toolbar,result,grid);draw();
  }
  function editProject(p){if(!can('projects',p?'edit':'create'))return;const key='form:project:'+(p?.id||'new');const n=++seq;const cancel=()=>p?open(p,'Visão geral'):list();intro(p?'Editar projeto':'Novo projeto','Altera apenas o sistema novo.',cancel);host.append(formPanel('Dados do projeto',projectFields(p),async v=>{const payload=projectData(v);payload.description=mergeProjectNotes(v.description,p?.description);const saved=await checked((p?client.from('projects').update(payload).eq('id',p.id):client.from('projects').insert(payload)).select('id,name,description,status,cover_url,drive_folder_id').single());checkpoint(saved,'Visão geral');if(alive(n)){catalog=catalog.filter(x=>x.id!==saved.id);catalog.push(saved);catalog.sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));await open(saved,'Visão geral')}},cancel,draftInfo(key,p?'Editar projeto':'Novo projeto',p,'Visão geral')))}
@@ -149,19 +150,19 @@ export async function renderLegacyReview({client,main,active,back,memberId,initi
    if(selectedTab==='Entregas'||selectedTab==='Seleções e testes'){
     const delivery=selectedTab==='Entregas',t=delivery?'entregas_producao':'selecao_avaliacoes',module=delivery?'deliveries':'selections';const rows=await dataFor(t);const events=[];
     for(let i=0;i<rows.length;i+=100){const keys=rows.slice(i,i+100).map(x=>x.source_key);events.push(...await paged(client,'legacy_review_events','source_key,decision,notes,created_at,id',q=>q.eq('source_table',t).in('source_key',keys),'id'))}
-    if(!alive(n))return;if(delivery)content.replaceChildren();
+    if(!alive(n))return;if(delivery||!content.querySelector('.project-selections'))content.replaceChildren();
     const workspace=el('section',undefined,'review-workspace');add(workspace);
-    const heading=el('div',undefined,'review-heading');heading.append(el('h2',delivery?'Entregas de dublagem':'Avaliação dos testes'),el('p','Selecione um envio para ouvir ou assistir e avaliar na mesma tela.','portal-muted'));workspace.append(heading);let pendingPanel=null;const jump=delivery?button('Ver pendências por semana ↓',()=>pendingPanel?.scrollIntoView({block:'start',behavior:'auto'}),'portal-outline quick-pending-jump'):null;if(jump){jump.disabled=true;heading.append(jump)}
+    const heading=el('div',undefined,'review-heading');heading.append(el('h2',delivery?'Entregas de dublagem':'Avaliação dos testes'),el('p','Selecione um envio para ouvir ou assistir e avaliar na mesma tela.','portal-muted'));workspace.append(heading);let pendingPanel=null;const jump=delivery?button('Ver acompanhamento semanal',()=>pendingPanel?.scrollIntoView({block:'start',behavior:'auto'}),'portal-outline quick-pending-jump'):null;if(jump){jump.disabled=true;heading.append(jump)}
     const nameOf=item=>item.payload.personagem||'Personagem não informado',actorOf=item=>item.payload.dublador||item.payload.nome||'Membro não informado';
     const historyOf=item=>events.filter(x=>x.source_key===item.source_key).sort((a,b)=>b.created_at.localeCompare(a.created_at)||b.id.localeCompare(a.id));
     const stateOf=item=>historyOf(item)[0]?.decision||String(item.payload.status||'pendente').toLowerCase();
     const dateOf=value=>{if(!value)return 'Não informada';const date=new Date(value);return Number.isNaN(date.getTime())?String(value):date.toLocaleString('pt-BR')};
     const totals=el('div',undefined,'review-totals');workspace.append(totals);
     const toolbar=el('div',undefined,'review-filters'),search=el('input');search.type='search';search.placeholder='Buscar personagem ou dublador';search.setAttribute('aria-label','Buscar envios');
-    const filter=el('select');filter.setAttribute('aria-label','Filtrar situação');for(const [key,label] of [['all','Todas as situações'],...Object.entries(decisionStates),['missing','Sem arquivo']]){const o=el('option',label);o.value=key;filter.append(o)}
+    const filter=el('select');filter.setAttribute('aria-label','Filtrar situação');for(const [key,label] of [['all','Todas as situações'],...Object.entries(decisionStates),['missing','Sem arquivo']]){const o=el('option',label);o.value=key;filter.append(o)}if(reviewFilter&&Array.from(filter.options).some(o=>o.value===reviewFilter))filter.value=reviewFilter;reviewFilter=null;
     const weekFilter=el('select');weekFilter.setAttribute('aria-label','Filtrar semana');const allWeeks=el('option','Todas as semanas');allWeeks.value='all';weekFilter.append(allWeeks);for(const w of [...new Set(rows.map(x=>weekNumber(x.payload.semana)).filter(x=>x!==null))].sort((a,b)=>Number(a)-Number(b))){const o=el('option','Semana '+String(w).padStart(2,'0'));o.value=String(w);weekFilter.append(o)}
     toolbar.append(search,filter);if(delivery)toolbar.append(weekFilter);workspace.append(toolbar);
-    const result=el('p',undefined,'portal-muted'),listbox=el('div',undefined,'review-submission-list'),detail=el('div',undefined,'review-detail-grid');workspace.append(result,listbox,detail);
+    const result=el('p',undefined,'portal-muted'),listbox=el('div',undefined,'review-submission-list'),detail=el('div',undefined,'review-detail-grid');workspace.append(result,detail,listbox);
     let selected=null,visible=[];const prefix='form:'+p.id+':review:'+t+':';
     function counters(){totals.replaceChildren();for(const [label,num,value] of [['Recebidos',rows.length,'all'],['Pendentes',rows.filter(x=>stateOf(x)==='pendente').length,'pendente'],['Aprovados',rows.filter(x=>stateOf(x)==='aprovado').length,'aprovado'],['Sem arquivo',rows.filter(x=>!x.payload.video_url).length,'missing']]){const b=button('',()=>{filter.value=value;refresh()},'project-info-tile quick-review-counter');b.setAttribute('aria-pressed',String(filter.value===value));b.setAttribute('aria-label','Filtrar '+label.toLowerCase()+': '+num);b.append(el('span',label,'portal-muted'),el('strong',String(num)));totals.append(b)}}
     function drawList(){counters();const term=search.value.trim().toLocaleLowerCase('pt-BR');visible=rows.filter(item=>[nameOf(item),actorOf(item)].some(x=>String(x).toLocaleLowerCase('pt-BR').includes(term))&&(filter.value==='all'||(filter.value==='missing'?!item.payload.video_url:stateOf(item)===filter.value))&&(!delivery||weekFilter.value==='all'||String(weekNumber(item.payload.semana))===weekFilter.value));result.textContent=visible.length+' de '+rows.length+' envios';listbox.replaceChildren();for(const item of visible){const b=button('',()=>choose(item),'review-submission');b.classList.toggle('active',selected?.source_key===item.source_key);b.setAttribute('aria-pressed',String(selected?.source_key===item.source_key));const who=el('span',undefined,'review-who');who.append(el('strong',nameOf(item)),el('small',actorOf(item),'portal-muted'));const state=el('span',decisionStates[stateOf(item)]||stateOf(item),'review-state');state.dataset.state=stateOf(item);b.append(who,el('span',delivery?(weekNumber(item.payload.semana)?'Semana '+String(weekNumber(item.payload.semana)).padStart(2,'0'):'Semana não informada'):dateOf(item.payload.data_avaliacao),'portal-muted'),el('span',item.payload.video_url?'Arquivo disponível':'Sem arquivo','portal-muted'),state);listbox.append(b)}}
@@ -182,7 +183,7 @@ export async function renderLegacyReview({client,main,active,back,memberId,initi
     const focus=reviewFocus;reviewFocus=null;const resume=focus?rows.find(x=>String(x.source_key)===String(focus)):resumeKey?.startsWith(prefix)?rows.find(x=>prefix+x.source_key===resumeKey):null;if(resume)resumeKey=null;
     drawList();if(resume||visible.length)choose(resume||visible[0]);else renderDetail(null);
     if(delivery){
-     const pending=card('Pendências de entrega por semana');pendingPanel=pending;pending.classList.add('quick-pending-target');pending.append(el('p','Carregando personagens e semanas…','portal-muted'));workspace.append(pending);if(jump)jump.disabled=false;
+     const pending=card('Acompanhamento por semana');pendingPanel=pending;pending.classList.add('quick-pending-target');pending.append(el('p','Carregando personagens e semanas…','portal-muted'));workspace.insertBefore(pending,totals);if(jump)jump.disabled=false;
      try{
       const [episodes,weeks,characters,links,legacyEpisodes,cuts,rosters,projectWeeks,projectRoster,cast,castState]=await Promise.all([
        checked(client.from('episodes').select('*').eq('project_id',p.id).order('number')),
@@ -197,27 +198,27 @@ export async function renderLegacyReview({client,main,active,back,memberId,initi
       const replaced=new Set((castState.reconciled||[]).map(id=>normal(characters.find(c=>c.id===id)?.name)).filter(Boolean));
       const currentCast=[...cast.filter(x=>!replaced.has(normal(x.payload.personagem))),...(castState.assignments||[]).filter(a=>!a.ended_at&&a.episode_id===null).map(a=>({payload:{personagem:characters.find(c=>c.id===a.character_id)?.name,dublador:a.name,ativo:true}}))];
       const episodeLinks=canReview?await checked(client.from('legacy_episode_links').select('*').eq('project_id',p.id)):[];if(!alive(n))return;const tracking=episodeTracking({episodes,weeks,characters,links,legacyEpisodes,cuts,rosters,projectWeeks,projectRoster,cast:currentCast,deliveries:rows,events,episodeLinks});
-      pending.replaceChildren(el('h2','Pendências de entrega por semana'),el('p','Quem ainda não tem gravação identificada, conforme os personagens já previstos nas semanas. Pendência de avaliação não é falta de entrega.','portal-muted'));
-      const groups=[...tracking.byEpisode.flatMap(e=>e.weeks.map(w=>({w,episode:episodes.find(x=>x.id===e.id)}))),...tracking.unassigned.map(w=>({w,episode:null}))];
-      let shown=0,defined=0,undefinedCount=0;
-      for(const {w,episode} of groups){
-       if(!w.expected.length){undefinedCount++;continue}defined++;
-       const outstanding=w.expected.flatMap(x=>{
-        const reliable=x.matches.filter(d=>d.file&&!d.conflict);
-        const otherScope=!episode&&tracking.byEpisode.some(e=>e.weeks.some(g=>g.week===w.week&&g.received.some(d=>normal(d.name)===normal(x.name)&&d.file)));
-        if(reliable.length)return [];
-        const uncertain=x.possible.length>0||x.matches.some(d=>d.conflict)||otherScope;
-        return [{...x,reason:uncertain?'Vínculo a confirmar':x.matches.length?'Envio sem arquivo':episode?'Sem entrega vinculada':'Sem envio registrado na semana',uncertain}];
-       });
-       if(!outstanding.length)continue;
-       shown+=outstanding.length;const section=el('section',undefined,'workspace-week');
-       section.append(el('h3',(episode?'EP '+episode.number+' · ':'')+(w.week?'Semana '+String(w.week).padStart(2,'0'):'Semana não informada')+(episode?'':' · Episódio não confirmado')));
-       const compactGrid=el('div',undefined,'pending-delivery-grid');for(const x of outstanding){const line=el('div',undefined,'project-info-tile pending-delivery-item');line.append(el('strong',x.name),el('span',x.actors.join(' / ')||'Dublador não definido','portal-muted'),el('span',x.reason,'legacy-warning'));compactGrid.append(line)}section.append(compactGrid);
-       pending.append(section);
+      pending.replaceChildren(el('h2','Acompanhamento por semana'),el('p','Personagens previstos e envios históricos identificados. Vínculos não confirmados aparecem separados.','portal-muted'));
+      const {rows:weeklyRows,undefinedWeeks}=buildWeeklyRows(tracking,episodes);
+      const counts=el('div',undefined,'weekly-metrics'),controls=el('div',undefined,'review-filters'),find=el('input'),episodeSelect=el('select'),weekSelect=el('select'),table=el('div',undefined,'weekly-table');let selectedState='all';
+      const labels=[['all','Previstos'],['missing','Sem entrega'],['received','Recebidos a avaliar'],['approved','Aprovados'],['revision','Regravação / reprovados'],['uncertain','A confirmar']];
+      const addOption=(select,value,label)=>{const o=el('option',label);o.value=String(value);select.append(o)};
+      find.type='search';find.placeholder='Personagem ou dublador';find.setAttribute('aria-label','Buscar na escala semanal');
+      episodeSelect.setAttribute('aria-label','Episódio');addOption(episodeSelect,'all','Todos os episódios');for(const ep of episodes)addOption(episodeSelect,ep.id,'EP '+ep.number+' · '+(ep.title||'Sem título'));addOption(episodeSelect,'unknown','Episódio não confirmado');
+      weekSelect.setAttribute('aria-label','Semana');addOption(weekSelect,'all','Todas as semanas');for(const week of [...new Set(weeklyRows.map(x=>x.week).filter(Boolean))].sort((a,b)=>a-b))addOption(weekSelect,week,'Semana '+String(week).padStart(2,'0'));
+      const cols=['Personagem','Dublador / responsável','Episódio','Semana','Situação'];
+      function draw(){
+       const term=normal(find.value);const base=weeklyRows.filter(x=>(episodeSelect.value==='all'||(x.episodeId||'unknown')===episodeSelect.value)&&(weekSelect.value==='all'||String(x.week)===weekSelect.value)&&normal([x.name,...x.actors,x.actualActor].filter(Boolean).join(' ')).includes(term));
+       counts.replaceChildren();for(const [key,label] of labels){const b=button('',()=>{selectedState=key;draw()},'weekly-metric');b.dataset.state=key;b.setAttribute('aria-pressed',String(selectedState===key));b.append(el('span',label),el('strong',String(base.filter(x=>key==='all'||x.key===key).length)));counts.append(b)}
+       table.replaceChildren();const head=el('div',undefined,'weekly-table-heading');for(const label of cols)head.append(el('span',label));table.append(head);
+       const visible=base.filter(x=>selectedState==='all'||x.key===selectedState).sort((a,b)=>{const order={missing:0,revision:1,uncertain:2,received:3,approved:4};return order[a.key]-order[b.key]||(a.episodeNumber??9999)-(b.episodeNumber??9999)||(a.week??9999)-(b.week??9999)||a.name.localeCompare(b.name,'pt-BR')});
+       for(const x of visible){const line=el('div',undefined,'weekly-table-row');line.append(el('strong',x.name),el('span',x.actualActor||x.actors.join(' / ')||'Dublador não definido'),el('span',x.episodeNumber===null?'Não confirmado':'EP '+x.episodeNumber+(x.episodeTitle?' · '+x.episodeTitle:'')),el('span',x.week?'Semana '+String(x.week).padStart(2,'0'):'Não informada'));const tag=x.delivery?button(x.label,()=>{const item=rows.find(r=>String(r.source_key)===String(x.delivery.key));if(item){search.value='';filter.value='all';weekFilter.value='all';choose(item);detail.scrollIntoView({block:'start'})}},'weekly-state'):el('span',x.label,'weekly-state');tag.dataset.state=x.key;line.append(tag);table.append(line)}
+       if(!visible.length)table.append(el('p',weeklyRows.length?'Nenhum personagem com esses filtros.':'Ainda não há escalação semanal suficiente.','portal-muted'));
       }
-      if(!shown)pending.append(el('p',defined?'Nenhuma falta de entrega identificada nas semanas com elenco definido.':'Ainda não há escalação semanal suficiente para identificar quem falta entregar.','portal-muted'));
-      if(undefinedCount)pending.append(el('p',undefinedCount+' semana(s) sem elenco definido: não é possível identificar faltas nesses registros.','legacy-warning'));
-     }catch{if(alive(n))pending.replaceChildren(el('h2','Pendências de entrega por semana'),el('p','Não foi possível consultar as pendências. As entregas e avaliações acima continuam disponíveis.','legacy-warning'))}
+      controls.append(find,episodeSelect,weekSelect);pending.append(counts,controls,table);find.oninput=draw;episodeSelect.onchange=draw;weekSelect.onchange=draw;draw();
+      if(undefinedWeeks)pending.append(el('p',undefinedWeeks+' semana(s) sem elenco definido — não incluídas nos totais.','legacy-warning'));
+
+     }catch{if(alive(n))pending.replaceChildren(el('h2','Pendências de entrega por semana'),el('p','Não foi possível consultar as pendências. Os registros de envio e as avaliações continuam disponíveis.','legacy-warning'))}
     }
     if(!delivery){const vacancies=await dataFor('selecao_vagas');if(vacancies.length&&alive(n))add(group('Vagas registradas',vacancies));if(alive(n)&&!content.querySelector('.project-selections'))await showSelections({host:content,active:()=>alive(n),projectId:p.id})}
     return;
